@@ -191,12 +191,13 @@ function getFinalHtml() {
     playAnimation();
   } else {
     codeEl.innerHTML = "";
+    let started = false;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
-          observer.disconnect();
-          playAnimation();
-        }
+        if (started || !entries.some((entry) => entry.isIntersecting)) return;
+        started = true;
+        observer.disconnect();
+        playAnimation();
       },
       { threshold: 0.25 },
     );
