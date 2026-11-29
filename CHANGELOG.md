@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/radomir-dev/pollhook/compare/v0.10.0...v0.10.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **site:** stop the terminal demo restarting itself mid-typing ([30d6f07](https://github.com/radomir-dev/pollhook/commit/30d6f0783e60d9045626007e8d4b1d3894b8684d))
+
 ## [0.10.0](https://github.com/radomir-dev/pollhook/compare/v0.9.0...v0.10.0) (2026-11-27)
 
 
