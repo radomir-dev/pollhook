@@ -156,8 +156,8 @@ reported as `configError` in `pollhook daemon status` and the old config keeps r
    backoff, and keeps the filter in `repos` and `events` (both optional, both
    exact). A sink that keeps failing shows up in `pollhook daemon status` as
    `sink <url> failures=N last_error=...` instead of vanishing into the log. The
-   control socket is a unix socket at `$XDG_RUNTIME_DIR/pollhook.sock`, so pollhook
-   opens no network port.
+   control socket is a unix socket under `$XDG_RUNTIME_DIR`, named after the state
+   directory, so pollhook opens no network port.
 6. **`$schema`** points editors at [pollhook.schema.json](pollhook.schema.json), which
    autocompletes event names and flags typos while you type. `pollhook daemon init` adds it
    for you, and `pollhook config check` warns about keys pollhook ignores.

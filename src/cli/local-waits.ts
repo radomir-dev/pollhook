@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import type { Config } from "../config.ts";
 import { StateStore } from "../db.ts";
 import { GitHub, resolveToken } from "../github.ts";
@@ -14,7 +13,7 @@ export async function waitLocally(
   request: WaitRequest,
   timeoutMs: number,
 ): Promise<WaitOutcome> {
-  const db = new StateStore(join(config.stateDir, "state.db"));
+  const db = new StateStore(":memory:");
   const gh = new GitHub(resolveToken(), db, process.env.POLLHOOK_API_URL);
   const poller = new Poller(
     pollingPlan(config, request),

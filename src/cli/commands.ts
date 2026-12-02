@@ -4,7 +4,14 @@ import { ADAPTERS, IMPLEMENTED_EVENTS } from "../registry.ts";
 import { resolveToken } from "../github.ts";
 import type { EventName } from "../types.ts";
 import type { WaitRequest } from "../waits.ts";
-import { parseDuration, positionals, required, valueFlag, values } from "./args.ts";
+import {
+  parseDuration,
+  positionals,
+  positiveInteger,
+  required,
+  valueFlag,
+  values,
+} from "./args.ts";
 import { waitLocally } from "./local-waits.ts";
 import { rpc, type RpcResponse } from "./rpc.ts";
 import { USAGE } from "./usage.ts";
@@ -39,7 +46,7 @@ export async function dispatchCommand(
   return handler(config, args);
 }
 
-function eventsCommand(): Promise<number> {
+export function eventsCommand(): Promise<number> {
   for (const event of IMPLEMENTED_EVENTS) {
     process.stdout.write(`${event}\t${ADAPTERS[event].intervalFloorMs / 1000}s\n`);
   }
@@ -66,13 +73,19 @@ async function runCommand(config: Config, args: string[]): Promise<number> {
 }
 
 async function checksCommand(config: Config, args: string[]): Promise<number> {
-  const pr = Number(required(positionals(args)[0], "pull request number"));
+  const pr = positiveInteger(
+    required(positionals(args)[0], "pull request number"),
+    "pull request number",
+  );
   const request: WaitRequest = { kind: "checks", repo: repoFor(config, args), pr };
   return finishWait(await waitFor(config, request, args));
 }
 
 async function prCommand(config: Config, args: string[]): Promise<number> {
-  const pr = Number(required(positionals(args)[0], "pull request number"));
+  const pr = positiveInteger(
+    required(positionals(args)[0], "pull request number"),
+    "pull request number",
+  );
   const request: WaitRequest = {
     kind: "pr",
     repo: repoFor(config, args),

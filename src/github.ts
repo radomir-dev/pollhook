@@ -2,10 +2,12 @@ import { execFileSync } from "node:child_process";
 import type { StateStore } from "./db.ts";
 import type { GetResult, GithubClient, RepoInfo } from "./types.ts";
 import { sleep } from "./util.ts";
+import { VERSION } from "./version.ts";
 
 const DEFAULT_BASE = "https://api.github.com";
 const API_VERSION = "2022-11-28";
 const MIN_REMAINING = 100;
+const USER_AGENT = `pollhook/${VERSION}`;
 
 function isRateLimited(response: Response): boolean {
   if (response.status !== 403 && response.status !== 429) return false;
@@ -13,6 +15,12 @@ function isRateLimited(response: Response): boolean {
     response.headers.get("retry-after") !== null ||
     response.headers.get("x-ratelimit-remaining") === "0"
   );
+}
+
+async function failure(response: Response, path: string): Promise<GitHubError> {
+  const error = new GitHubError(response.status, path, await response.text());
+  error.rateLimited = isRateLimited(response);
+  return error;
 }
 
 export interface Quota {
@@ -23,6 +31,7 @@ export interface Quota {
 
 class GitHubError extends Error {
   readonly status: number;
+  rateLimited = false;
 
   constructor(status: number, path: string, body: string) {
     super(`${status} ${path}: ${body.slice(0, 200)}`);
@@ -50,6 +59,22 @@ function readGhToken(): string {
   }
 }
 
+function validateBaseUrl(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`GitHub API URL is not a valid URL: ${value}`);
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`GitHub API URL must be http or https: ${value}`);
+  }
+  if (url.username || url.password) {
+    throw new Error("GitHub API URL must not contain credentials");
+  }
+  return value.replace(/\/+$/, "");
+}
+
 export class GitHub implements GithubClient {
   private readonly etags = new Map<string, string>();
   private readonly memoValues = new Map<string, { at: number; value: unknown }>();
@@ -62,7 +87,7 @@ export class GitHub implements GithubClient {
   constructor(token: string, db: StateStore, baseUrl = DEFAULT_BASE) {
     this.token = token;
     this.db = db;
-    this.baseUrl = baseUrl;
+    this.baseUrl = validateBaseUrl(baseUrl);
   }
 
   async get<T>(path: string, opts: { etagKey?: string } = {}): Promise<GetResult<T>> {
@@ -75,7 +100,7 @@ export class GitHub implements GithubClient {
       const headers: Record<string, string> = {
         accept: "application/vnd.github+json",
         authorization: `Bearer ${this.token}`,
-        "user-agent": "pollhook/0.1.0",
+        "user-agent": USER_AGENT,
         "x-github-api-version": API_VERSION,
       };
       if (etag) headers["if-none-match"] = etag;
@@ -97,7 +122,7 @@ export class GitHub implements GithubClient {
         await sleep(500 * 2 ** attempt);
         continue;
       }
-      if (!response.ok) throw new GitHubError(response.status, path, await response.text());
+      if (!response.ok) throw await failure(response, path);
       const nextEtag = response.headers.get("etag");
       if (nextEtag && etagKey) {
         this.etags.set(etagKey, nextEtag);
@@ -113,7 +138,7 @@ export class GitHub implements GithubClient {
       headers: {
         accept: "application/vnd.github+json",
         authorization: `Bearer ${this.token}`,
-        "user-agent": "pollhook/0.1.0",
+        "user-agent": USER_AGENT,
         "x-github-api-version": API_VERSION,
       },
       signal: AbortSignal.timeout(20_000),
@@ -121,7 +146,7 @@ export class GitHub implements GithubClient {
     this.readQuota(response);
     this.stats.requests += 1;
     if (response.status === 404) return false;
-    if (!response.ok) throw new GitHubError(response.status, path, await response.text());
+    if (!response.ok) throw await failure(response, path);
     return true;
   }
 

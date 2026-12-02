@@ -72,6 +72,7 @@
           "intervalSeconds": {
             "type": "number",
             "minimum": 5,
+            "maximum": 86400,
             "description": "Default seconds between polls, 60 if unset"
           },
           "checkRefLimit": {
@@ -86,201 +87,241 @@
               "push": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between push polls"
               },
               "create": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between create polls"
               },
               "delete": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between delete polls"
               },
               "issues": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between issues polls"
               },
               "issue_comment": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between issue_comment polls"
               },
               "issue_dependencies": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between issue_dependencies polls"
               },
               "discussion": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between discussion polls"
               },
               "discussion_comment": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between discussion_comment polls"
               },
               "release": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between release polls"
               },
               "label": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between label polls"
               },
               "milestone": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between milestone polls"
               },
               "repository": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between repository polls"
               },
               "public": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between public polls"
               },
               "fork": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between fork polls"
               },
               "commit_comment": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between commit_comment polls"
               },
               "workflow_dispatch": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between workflow_dispatch polls"
               },
               "merge_group": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between merge_group polls"
               },
               "dependabot_alert": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between dependabot_alert polls"
               },
               "code_scanning_alert": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between code_scanning_alert polls"
               },
               "secret_scanning_alert": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between secret_scanning_alert polls"
               },
               "deployment": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between deployment polls"
               },
               "deployment_status": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between deployment_status polls"
               },
               "deployment_protection_rule": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between deployment_protection_rule polls"
               },
               "deployment_review": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between deployment_review polls"
               },
               "deploy_key": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between deploy_key polls"
               },
               "repository_ruleset": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between repository_ruleset polls"
               },
               "repository_advisory": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between repository_advisory polls"
               },
               "repository_vulnerability_alert": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between repository_vulnerability_alert polls"
               },
               "security_and_analysis": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between security_and_analysis polls"
               },
               "branch_protection_configuration": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between branch_protection_configuration polls"
               },
               "member": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between member polls"
               },
               "workflow_run": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between workflow_run polls"
               },
               "workflow_job": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between workflow_job polls"
               },
               "check_suite": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between check_suite polls"
               },
               "check_run": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between check_run polls"
               },
               "pull_request": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between pull_request polls"
               },
               "pull_request_review": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between pull_request_review polls"
               },
               "pull_request_review_comment": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between pull_request_review_comment polls"
               },
               "page_build": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between page_build polls"
               },
               "status": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between status polls"
               }
             },
@@ -571,6 +612,7 @@
           "intervalSeconds": {
             "type": "number",
             "minimum": 5,
+            "maximum": 86400,
             "description": "Default seconds between polls, 300 if unset"
           },
           "packageTypes": {
@@ -596,51 +638,61 @@
               "team": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between team polls"
               },
               "membership": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between membership polls"
               },
               "projects_v2": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between projects_v2 polls"
               },
               "projects_v2_item": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between projects_v2_item polls"
               },
               "organization": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between organization polls"
               },
               "org_block": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between org_block polls"
               },
               "custom_property": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between custom_property polls"
               },
               "custom_property_values": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between custom_property_values polls"
               },
               "package": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between package polls"
               },
               "registry_package": {
                 "type": "number",
                 "minimum": 5,
+                "maximum": 86400,
                 "description": "Seconds between registry_package polls"
               }
             },
@@ -723,201 +775,241 @@
         "push": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between push polls"
         },
         "create": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between create polls"
         },
         "delete": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between delete polls"
         },
         "issues": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between issues polls"
         },
         "issue_comment": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between issue_comment polls"
         },
         "issue_dependencies": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between issue_dependencies polls"
         },
         "discussion": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between discussion polls"
         },
         "discussion_comment": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between discussion_comment polls"
         },
         "release": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between release polls"
         },
         "label": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between label polls"
         },
         "milestone": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between milestone polls"
         },
         "repository": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between repository polls"
         },
         "public": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between public polls"
         },
         "fork": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between fork polls"
         },
         "commit_comment": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between commit_comment polls"
         },
         "workflow_dispatch": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between workflow_dispatch polls"
         },
         "merge_group": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between merge_group polls"
         },
         "dependabot_alert": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between dependabot_alert polls"
         },
         "code_scanning_alert": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between code_scanning_alert polls"
         },
         "secret_scanning_alert": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between secret_scanning_alert polls"
         },
         "deployment": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between deployment polls"
         },
         "deployment_status": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between deployment_status polls"
         },
         "deployment_protection_rule": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between deployment_protection_rule polls"
         },
         "deployment_review": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between deployment_review polls"
         },
         "deploy_key": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between deploy_key polls"
         },
         "repository_ruleset": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between repository_ruleset polls"
         },
         "repository_advisory": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between repository_advisory polls"
         },
         "repository_vulnerability_alert": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between repository_vulnerability_alert polls"
         },
         "security_and_analysis": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between security_and_analysis polls"
         },
         "branch_protection_configuration": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between branch_protection_configuration polls"
         },
         "member": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between member polls"
         },
         "workflow_run": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between workflow_run polls"
         },
         "workflow_job": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between workflow_job polls"
         },
         "check_suite": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between check_suite polls"
         },
         "check_run": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between check_run polls"
         },
         "pull_request": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between pull_request polls"
         },
         "pull_request_review": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between pull_request_review polls"
         },
         "pull_request_review_comment": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between pull_request_review_comment polls"
         },
         "page_build": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between page_build polls"
         },
         "status": {
           "type": "number",
           "minimum": 5,
+          "maximum": 86400,
           "description": "Seconds between status polls"
         }
       },

@@ -7,6 +7,7 @@ import { test } from "vitest";
 import type { Config } from "../src/config.ts";
 import { startDaemon } from "../src/daemon.ts";
 import { FakeGitHub, rpcTo, tempStateDir } from "./helpers.ts";
+import { sha256 } from "../src/util.ts";
 
 const RUNS = "/repos/acme/app/actions/runs?per_page=50";
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -121,7 +122,7 @@ test("a since in the future replays nothing and a bad since is rejected", async 
 
 test("a real emit process survives a daemon restart and prints the missed delivery once", async () => {
   const stateDir = tempStateDir();
-  const socketPath = join(stateDir, "pollhook.sock");
+  const socketPath = join(stateDir, `pollhook-${sha256(stateDir).slice(0, 8)}.sock`);
   const configPath = join(stateDir, "config.json");
   writeFileSync(
     configPath,

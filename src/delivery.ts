@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import type { DeliverConfig } from "./config.ts";
 import type { Delivery } from "./types.ts";
 import { sleep } from "./util.ts";
+import { VERSION } from "./version.ts";
 
 export function sinkAccepts(sink: DeliverConfig, delivery: Delivery): boolean {
   if (sink.repos && !sink.repos.includes(delivery.repo)) return false;
@@ -25,16 +26,18 @@ export interface Outgoing {
 
 export function deliveryHeaders(delivery: Outgoing, secret?: string): Record<string, string> {
   const body = JSON.stringify(delivery.payload);
+  const organization = delivery.payload.organization as { id?: number } | undefined;
+  const repository = delivery.payload.repository as { id?: number } | undefined;
+  const target = organization && !repository ? organization : repository;
   return {
     "content-type": "application/json",
-    "user-agent": "pollhook/0.1.0",
+    "user-agent": `pollhook/${VERSION}`,
     "x-github-event": delivery.event,
     "x-github-delivery": delivery.id,
     "x-github-hook-id": "pollhook",
-    "x-github-hook-installation-target-type": "repository",
-    "x-github-hook-installation-target-id": String(
-      (delivery.payload.repository as { id?: number } | undefined)?.id ?? "",
-    ),
+    "x-github-hook-installation-target-type":
+      organization && !repository ? "organization" : "repository",
+    "x-github-hook-installation-target-id": String(target?.id ?? ""),
     ...signatureHeaders(body, secret),
   };
 }
@@ -53,8 +56,11 @@ export async function postDelivery(delivery: Outgoing, target: DeliverConfig): P
         method: "POST",
         headers: deliveryHeaders(delivery, target.secret),
         body,
+        redirect: "manual",
         signal: AbortSignal.timeout(5000),
       });
+      if (response.status >= 300 && response.status < 400)
+        throw new Rejected(`delivery redirected with ${response.status}`);
       if (response.ok) return;
       if (!isRetryable(response.status))
         throw new Rejected(`delivery rejected with ${response.status}`);

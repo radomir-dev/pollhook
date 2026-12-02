@@ -1,4 +1,4 @@
-import { rmSync } from "node:fs";
+import { chmodSync, rmSync } from "node:fs";
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { join } from "node:path";
 import { configPath, loadConfig, type Config } from "./config.ts";
@@ -7,6 +7,7 @@ import { createIdleExit } from "./daemon/idle.ts";
 import { acquireLock } from "./daemon/lock.ts";
 import { createRuntime, type DaemonOptions, type Runtime } from "./daemon/runtime.ts";
 import { watchConfig } from "./daemon/watch.ts";
+import { sha256 } from "./util.ts";
 
 export type { DaemonOptions };
 
@@ -17,7 +18,8 @@ export interface DaemonHandle {
 }
 
 export function socketPathFor(config: Config): string {
-  return join(process.env.XDG_RUNTIME_DIR ?? config.stateDir, "pollhook.sock");
+  const name = `pollhook-${sha256(config.stateDir).slice(0, 8)}.sock`;
+  return join(process.env.XDG_RUNTIME_DIR ?? config.stateDir, name);
 }
 
 export async function startDaemon(
@@ -115,6 +117,7 @@ async function listen(server: Server, path: string): Promise<void> {
       resolve();
     });
   });
+  chmodSync(path, 0o600);
 }
 
 function createClose(

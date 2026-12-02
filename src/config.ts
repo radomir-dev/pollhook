@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { implementedEvents } from "./registry.ts";
-import { EVENTS_DOC_URL, MIN_INTERVAL_SECONDS, missingConfigMessage } from "./config/help.ts";
+import {
+  EVENTS_DOC_URL,
+  MAX_INTERVAL_SECONDS,
+  MIN_INTERVAL_SECONDS,
+  missingConfigMessage,
+} from "./config/help.ts";
 import { parseTuning, type EventTuning } from "./config/tuning.ts";
 import type { AdapterScope, EventName, PackageType } from "./types.ts";
 import { PACKAGE_TYPES } from "./types.ts";
@@ -71,11 +76,26 @@ export function parseConfig(raw: unknown, path: string): Config {
   if (repos.length === 0 && orgs.length === 0) {
     throw new Error(`config ${path}: at least one of repos or orgs is required`);
   }
+  rejectDuplicateTargets(repos, orgs, path);
 
   const stateDir = expandHome(typeof raw.stateDir === "string" ? raw.stateDir : DEFAULT_STATE);
   const deliver = raw.deliver === undefined ? undefined : parseDeliver(raw.deliver, path);
   const tuning = parseTuning(raw, path, "config", implementedEvents("repo"));
   return { repos, orgs, stateDir, ...tuning, ...(deliver ? { deliver } : {}) };
+}
+
+function rejectDuplicateTargets(repos: RepoConfig[], orgs: OrgConfig[], path: string): void {
+  const seenRepos = new Set<string>();
+  for (const repo of repos) {
+    if (seenRepos.has(repo.repo))
+      throw new Error(`config ${path}: repository ${repo.repo} is listed twice`);
+    seenRepos.add(repo.repo);
+  }
+  const seenOrgs = new Set<string>();
+  for (const org of orgs) {
+    if (seenOrgs.has(org.org)) throw new Error(`config ${path}: org ${org.org} is listed twice`);
+    seenOrgs.add(org.org);
+  }
 }
 
 function parseRepo(value: unknown, index: number, path: string): RepoConfig {
@@ -146,7 +166,7 @@ function parseEvents(
       );
     }
   }
-  return value as EventName[];
+  return [...new Set(value as EventName[])];
 }
 
 function intervalFor(value: unknown, fallback: number, path: string, label: string): number {
@@ -154,6 +174,11 @@ function intervalFor(value: unknown, fallback: number, path: string, label: stri
   if (seconds < MIN_INTERVAL_SECONDS) {
     throw new Error(
       `config ${path}: ${label}.intervalSeconds must be at least ${MIN_INTERVAL_SECONDS}`,
+    );
+  }
+  if (seconds > MAX_INTERVAL_SECONDS) {
+    throw new Error(
+      `config ${path}: ${label}.intervalSeconds must be at most ${MAX_INTERVAL_SECONDS}`,
     );
   }
   return seconds;

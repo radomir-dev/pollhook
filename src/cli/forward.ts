@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { parseConfig, type Config } from "../config.ts";
 import { StateStore } from "../db.ts";
 import { postDelivery } from "../delivery.ts";
@@ -10,6 +9,10 @@ import { errorMessage } from "../util.ts";
 import { parseFlags, usageError } from "./forward-flags.ts";
 
 const DEFAULT_INTERVAL_SECONDS = 10;
+const PRUNE_MS = 7 * 24 * 60 * 60 * 1000;
+const PRUNE_INTERVAL_MS = 10 * 60 * 1000;
+const HOST_PATTERN =
+  /^(?:\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)(?::(\d{1,5}))?$/;
 const PING = { zen: "pollhook: webhook deliveries without webhooks", hook_id: null };
 
 export interface ForwardRequest {
@@ -47,7 +50,9 @@ export function forwardRequest(argv: string[]): ForwardRequest {
     },
     "the command line",
   );
-  return { config, ...(flags.get("github-host") ? { host: flags.get("github-host") } : {}) };
+  const host = flags.get("github-host");
+  if (host) validateHost(host);
+  return { config, ...(host ? { host } : {}) };
 }
 
 function forwardEvents(value: string | undefined, scope: "repo" | "org"): EventName[] {
@@ -86,7 +91,9 @@ export async function runForward(
 ): Promise<number> {
   const out = options.out ?? process.stdout;
   const err = options.err ?? process.stderr;
-  const db = new StateStore(join(request.config.stateDir, "state.db"));
+  const db = new StateStore(":memory:");
+  const prune = setInterval(() => db.prune(PRUNE_MS), PRUNE_INTERVAL_MS);
+  prune.unref();
   const deliver = request.config.deliver;
   const send = (event: string, id: string, payload: Record<string, unknown>) => {
     if (!deliver) {
@@ -98,31 +105,55 @@ export async function runForward(
     }
     err.write(`[LOG] received event "${event}"\n`);
   };
-  await send("ping", "ping", PING);
-  const gh = options.gh ?? new GitHub(resolveToken(), db, apiUrl(request.host));
-  const poller = new Poller(request.config, db, gh, (repo, event, action, key, payload, state) => {
-    const delivery = db.recordDelivery(repo, event, action, key, state, payload);
-    if (!delivery) return;
-    send(event, delivery.id, delivery.payload);
-  });
-  poller.start();
-  return new Promise<number>((resolve) => {
-    const stop = () => {
-      poller.stop();
-      db.close();
-      resolve(0);
-    };
-    if (options.signal) {
-      options.signal.addEventListener("abort", stop, { once: true });
-      return;
-    }
-    process.once("SIGINT", stop);
-    process.once("SIGTERM", stop);
-  });
+  try {
+    await send("ping", "ping", PING);
+    const gh = options.gh ?? new GitHub(resolveToken(), db, apiUrl(request.host));
+    const poller = new Poller(
+      request.config,
+      db,
+      gh,
+      (repo, event, action, key, payload, state) => {
+        const delivery = db.recordDelivery(repo, event, action, key, state, payload);
+        if (!delivery) return;
+        send(event, delivery.id, delivery.payload);
+      },
+    );
+    poller.start();
+    return await new Promise<number>((resolve) => {
+      let stopped = false;
+      const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        clearInterval(prune);
+        poller.stop();
+        db.close();
+        resolve(0);
+      };
+      if (options.signal?.aborted) return void stop();
+      if (options.signal) {
+        options.signal.addEventListener("abort", stop, { once: true });
+        return;
+      }
+      process.once("SIGINT", stop);
+      process.once("SIGTERM", stop);
+    });
+  } catch (error) {
+    clearInterval(prune);
+    db.close();
+    throw error;
+  }
+}
+
+function validateHost(host: string): void {
+  const match = HOST_PATTERN.exec(host);
+  if (!match) usageError(`--github-host must be a hostname or IP address, got ${host}`);
+  const port = match[1];
+  if (port && Number(port) > 65535) usageError(`--github-host port must be at most 65535`);
 }
 
 function apiUrl(host?: string): string {
   if (!host || host === "github.com")
     return process.env.POLLHOOK_API_URL ?? "https://api.github.com";
+  validateHost(host);
   return `https://${host}/api/v3`;
 }

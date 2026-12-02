@@ -53,3 +53,30 @@ test("the example config and the README example stay valid and free of unknown k
     assert.doesNotThrow(() => parseConfig(raw, "example.json"));
   }
 });
+
+test("duplicate targets are rejected and duplicate events collapse", () => {
+  assert.throws(
+    () => parseConfig({ repos: [{ repo: "a/b" }, { repo: "a/b" }] }, "t"),
+    /repository a\/b is listed twice/,
+  );
+  assert.throws(
+    () => parseConfig({ orgs: [{ org: "acme" }, { org: "acme" }] }, "t"),
+    /org acme is listed twice/,
+  );
+  const parsed = parseConfig({ repos: [{ repo: "a/b", events: ["push", "push"] }] }, "t");
+  assert.deepEqual(parsed.repos[0]!.events, ["push"]);
+});
+
+test("intervals are capped at one day", () => {
+  assert.throws(
+    () => parseConfig({ repos: [{ repo: "a/b", intervalSeconds: 86_401 }] }, "t"),
+    /at most 86400/,
+  );
+  assert.throws(
+    () => parseConfig({ repos: [{ repo: "a/b", intervals: { push: 86_401 } }] }, "t"),
+    /at most 86400/,
+  );
+  assert.doesNotThrow(() =>
+    parseConfig({ repos: [{ repo: "a/b", intervalSeconds: 86_400 }] }, "t"),
+  );
+});

@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { test } from "vitest";
 import { StateStore } from "../src/db.ts";
 import { GitHub } from "../src/github.ts";
+import { isPermanent } from "../src/poller/status.ts";
 
 async function withServer(
   handler: (request: any, response: any) => void,
@@ -82,4 +83,29 @@ test("a secondary rate limit honours retry-after before the next attempt", async
       assert.ok(Date.now() - started >= 1000, "waited for retry-after");
     },
   );
+});
+
+test("a 403 that is still rate limited is not a permanent failure", async () => {
+  await withServer(
+    (_request, response) => {
+      response.writeHead(403, {
+        "content-type": "application/json",
+        "x-ratelimit-remaining": "0",
+        "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) - 1),
+      });
+      response.end('{"message":"API rate limit exceeded"}');
+    },
+    async (gh) => {
+      await assert.rejects(gh.get("/thing"), (error) => {
+        assert.equal(isPermanent(error), false);
+        return true;
+      });
+    },
+  );
+});
+
+test("a plain 403 and a 404 stay permanent", () => {
+  assert.equal(isPermanent(new Error("403 /repos/a/b: Forbidden")), true);
+  assert.equal(isPermanent(new Error("404 /repos/a/b: Not Found")), true);
+  assert.equal(isPermanent(new Error("500 /repos/a/b: boom")), false);
 });
