@@ -1,6 +1,8 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { connect } from "node:net";
 import type { StateStore } from "../src/db.ts";
 import type { AdapterEmit, Delivery, GetResult, GithubClient, RepoInfo } from "../src/types.ts";
@@ -87,4 +89,33 @@ export function rpcTo(socketPath: string, message: unknown): Promise<any> {
     });
     socket.once("error", reject);
   });
+}
+
+export interface FakeApi {
+  url: string;
+  requests: string[];
+  close(): Promise<void>;
+}
+
+export async function fakeApi(routes: Record<string, unknown>): Promise<FakeApi> {
+  const requests: string[] = [];
+  const server = createServer((request, response) => {
+    const path = request.url ?? "";
+    requests.push(path);
+    const body = routes[path];
+    if (body === undefined) {
+      response.writeHead(404, { "content-type": "application/json" });
+      response.end('{"message":"Not Found"}');
+      return;
+    }
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify(body));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    requests,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
 }

@@ -46,7 +46,7 @@ export const COMMANDS: CommandSpec[] = [
     ],
   },
   {
-    name: "init",
+    name: "daemon init",
     args: "[--repo OWNER/NAME]... [--events a,b] [--force] [--config PATH]",
     summary: "Writes a starter config and refuses to overwrite one.",
     flags: [
@@ -75,18 +75,23 @@ export const COMMANDS: CommandSpec[] = [
     flags: [CONFIG],
   },
   {
-    name: "daemon",
-    args: "[--config PATH] [--idle-exit 30m]",
-    summary: "Polls GitHub and serves consumers over a unix socket.",
-    flags: [
-      { flag: "--config PATH", description: "config file, default ~/.config/pollhook/config.json" },
-    ],
+    name: "daemon start",
+    args: "[--config PATH]",
+    summary: "Starts the poller in the background; every stream and waiter needs it.",
+    flags: [CONFIG],
   },
+  { name: "daemon stop", args: "", summary: "Stops the running daemon." },
   {
-    name: "status",
+    name: "daemon status",
     args: "[--json]",
     summary: "Shows last and next poll per target, quota, degraded adapters and waiters.",
     flags: [{ flag: "--json", description: "prints the raw status body" }],
+  },
+  {
+    name: "daemon run",
+    args: "[--config PATH] [--idle-exit 30m]",
+    summary: "Runs the daemon in the foreground, for systemd and containers.",
+    flags: [CONFIG],
   },
   { name: "events", args: "", summary: "Lists every implemented event with its polling floor." },
   {
@@ -99,7 +104,7 @@ export const COMMANDS: CommandSpec[] = [
     name: "emit",
     args: "[--brief]",
     summary:
-      "Streams deliveries as JSON lines until stopped, reconnecting and replaying after a daemon restart.",
+      "Streams deliveries from the daemon as JSON lines until stopped, reconnecting and replaying after a restart.",
     flags: [{ flag: "--brief", description: "one human line per delivery instead of the payload" }],
   },
   {
@@ -147,7 +152,6 @@ export const COMMANDS: CommandSpec[] = [
     summary: "Polls now instead of waiting out the interval.",
     flags: [REPO],
   },
-  { name: "stop", args: "", summary: "Stops the running daemon." },
   { name: "cleanup", args: "", summary: "Reports that pollhook creates no webhooks." },
 ];
 

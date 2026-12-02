@@ -78,7 +78,7 @@ or run it without installing: `npx pollhook --help`. Needs Node.js 22.13 or newe
    Projects v2 events also need the `project` scope, package events `read:packages`.
 2. Create the config:
 
-        pollhook init --repo owner/name --events workflow_run,pull_request,check_run
+        pollhook daemon init --repo owner/name --events workflow_run,pull_request,check_run
 
    That writes `~/.config/pollhook/config.json` (it refuses to overwrite one without
    `--force`). Add or remove repositories later with `pollhook config add-repo
@@ -86,24 +86,25 @@ or run it without installing: `npx pollhook --help`. Needs Node.js 22.13 or newe
    the change up. `pollhook config check` validates the file and prints the
    resolved interval and strategy of every event.
 
-3. Wait for things. The first command starts the daemon in the background by itself:
+3. Wait for things. The wait commands poll for themselves and need no daemon:
 
         pollhook run 123456789                  # exits 0 on success, 1 on failure
         pollhook checks 42                      # every check on a pull request
         pollhook pr 42 --until merged
-        pollhook emit --brief                   # live stream of deliveries
+
+   A stream does need one: `pollhook daemon start`, then `pollhook emit --brief`.
 
 The first poll of each event only records current state, so you never get a replay
 of history. A wait on something that already finished returns immediately.
 
 Exit codes for the wait commands: `0` success, `1` the thing failed, `8` timeout,
-`2` bad arguments or a daemon that could not be reached.
+`2` bad arguments.
 
 ## What you can do with it
 
 1. **Wait in scripts and agents.** `pollhook run`, `checks`, `pr`, `pages` and
    `wait --event ... --match key=value` block and exit with a meaningful code.
-   Any number of waiters share one poller.
+   Each one polls in its own process and shares the state store with the rest.
 2. **Watch a stream.** `pollhook emit` prints one JSON delivery per line;
    `--brief` prints one readable line per delivery. A config edit does not drop the
    stream, and if the daemon restarts or crashes `emit` reconnects with backoff and
@@ -116,7 +117,7 @@ Exit codes for the wait commands: `0` success, `1` the thing failed, `8` timeout
 
 `~/.config/pollhook/config.json` (override with `--config` or `POLLHOOK_CONFIG`).
 The daemon reloads it when the file changes or on `SIGHUP`; a broken edit is
-reported as `configError` in `pollhook status` and the old config keeps running.
+reported as `configError` in `pollhook daemon status` and the old config keeps running.
 
     {
       "$schema": "https://unpkg.com/pollhook/pollhook.schema.json",
@@ -152,25 +153,28 @@ reported as `configError` in `pollhook status` and the old config keeps running.
 5. **`deliver.url`** must be loopback. The control socket is a unix socket at
    `$XDG_RUNTIME_DIR/pollhook.sock`, so pollhook opens no network port.
 6. **`$schema`** points editors at [pollhook.schema.json](pollhook.schema.json), which
-   autocompletes event names and flags typos while you type. `pollhook init` adds it
+   autocompletes event names and flags typos while you type. `pollhook daemon init` adds it
    for you, and `pollhook config check` warns about keys pollhook ignores.
 
 ## The daemon
 
-One background process does all the polling and serves every command over a unix
-socket. You never have to start it: the first command that needs it launches it,
-detached, with its log in `~/.local/state/pollhook/daemon.log`, and says so on
-stderr. A daemon started that way exits after 30 minutes with no connected client, so
-a forgotten one does not spend your rate limit. Stop it any time with
-`pollhook stop`.
+The daemon is the one long-running process: it polls everything in the config and
+serves the stream and the status over a unix socket. Nothing starts it for you.
 
-1. `pollhook daemon` run by hand never exits on its own, and neither does any daemon
-   whose config has a `deliver.url`, since a webhook feed has to stay up.
-2. `--no-autostart` or `POLLHOOK_NO_AUTOSTART=1` turns the automatic start off, and
-   commands then fail with "cannot reach pollhook".
-3. Only one daemon runs per state directory. A second one refuses to start, even
+1. `pollhook daemon start` runs it in the background, with its log in
+   `~/.local/state/pollhook/daemon.log`; `pollhook daemon run` keeps it in the
+   foreground, for systemd, containers and a hold on `Ctrl-C`. `pollhook daemon stop`
+   stops it, `pollhook daemon status` reports on it.
+2. A daemon started with `daemon start` exits after 30 minutes with no connected
+   client, so a forgotten one does not spend your rate limit. One run by hand never
+   exits, and neither does any daemon whose config has a `deliver.url`, since a
+   webhook feed has to stay up.
+3. The wait commands do not need it: each polls for itself, in its own process, over
+   the same state store. Only `emit`, `deliveries`, `poke` and `daemon status` need
+   the daemon, and they say so when it is not running.
+4. Only one daemon runs per state directory. A second one refuses to start, even
    when its socket path differs.
-4. `emit` reconnects when the daemon goes away, but never restarts it.
+5. `emit` reconnects when the daemon goes away, but never restarts it.
 
 ### Run it as a service
 
@@ -199,7 +203,7 @@ immediately when you know something just happened.
 
 ## Reading status
 
-`pollhook status` prints one line per target:
+`pollhook daemon status` prints one line per target:
 
     owner/repo  events=3  last_poll=...  next_poll=...  last_event=...
     quota 4869/5000 remaining, resets ...
@@ -216,33 +220,35 @@ without access); they retry hourly. `status --json` has the reasons.
 | Command | What it does |
 | --- | --- |
 | `pollhook -E <events> -R <owner/name>\|-O <org> [-U <url>] [-S <secret>] [-H <host>] [--interval N]` | Streams webhook payloads to stdout, or POSTs them to -U, with the same flags as `gh webhook forward`. |
-| `pollhook init [--repo OWNER/NAME]... [--events a,b] [--force] [--config PATH]` | Writes a starter config and refuses to overwrite one. |
+| `pollhook daemon init [--repo OWNER/NAME]... [--events a,b] [--force] [--config PATH]` | Writes a starter config and refuses to overwrite one. |
 | `pollhook config check [--config PATH]` | Validates the config and prints the resolved interval and strategy per event. |
 | `pollhook config add-repo OWNER/NAME [--events a,b] [--interval N] [--config PATH]` | Adds a repository to the config; a running daemon reloads it. |
 | `pollhook config remove-repo OWNER/NAME [--config PATH]` | Removes a repository from the config. |
-| `pollhook daemon [--config PATH] [--idle-exit 30m]` | Polls GitHub and serves consumers over a unix socket. |
-| `pollhook status [--json]` | Shows last and next poll per target, quota, degraded adapters and waiters. |
+| `pollhook daemon start [--config PATH]` | Starts the poller in the background; every stream and waiter needs it. |
+| `pollhook daemon stop` | Stops the running daemon. |
+| `pollhook daemon status [--json]` | Shows last and next poll per target, quota, degraded adapters and waiters. |
+| `pollhook daemon run [--config PATH] [--idle-exit 30m]` | Runs the daemon in the foreground, for systemd and containers. |
 | `pollhook events` | Lists every implemented event with its polling floor. |
 | `pollhook deliveries [--limit N] [--repo OWNER/NAME]` | Prints recent deliveries from the state store. |
-| `pollhook emit [--brief]` | Streams deliveries as JSON lines until stopped, reconnecting and replaying after a daemon restart. |
+| `pollhook emit [--brief]` | Streams deliveries from the daemon as JSON lines until stopped, reconnecting and replaying after a restart. |
 | `pollhook run <run-id> [--repo OWNER/NAME] [--timeout 30m]` | Waits for a workflow run and exits with its conclusion. |
 | `pollhook checks <pr> [--repo OWNER/NAME] [--timeout 30m]` | Waits for every check on a pull request's head commit. |
 | `pollhook pr <pr> --until merged\|closed\|reviewed\|conflict [--repo OWNER/NAME] [--timeout 30m]` | Waits for a pull request to reach a state. |
 | `pollhook pages <sha> [--repo OWNER/NAME] [--timeout 30m]` | Waits for the Pages build of a commit. |
 | `pollhook wait --event EVENT [--match key=value]... [--repo OWNER/NAME] [--timeout 30m]` | Waits for any delivery matching an event and optional field matches. |
 | `pollhook poke [--repo OWNER/NAME]` | Polls now instead of waiting out the interval. |
-| `pollhook stop` | Stops the running daemon. |
 | `pollhook cleanup` | Reports that pollhook creates no webhooks. |
 
 Flags:
 
 - `pollhook -E <events> -R <owner/name>|-O <org> [-U <url>] [-S <secret>] [-H <host>] [--interval N]`: `-E, --events a,b` required; * polls every supported event; `-R, --repo OWNER/NAME` one repository, like gh webhook forward; `-O, --org NAME` organisation events instead of a repository; `-U, --url URL` loopback receiver; omitted means stdout; `-S, --secret VALUE` signs each POST with X-Hub-Signature-256; `-H, --github-host HOST` GitHub Enterprise Server, untested; `--interval N` poll interval in seconds, default 10
-- `pollhook init [--repo OWNER/NAME]... [--events a,b] [--force] [--config PATH]`: `--repo OWNER/NAME` repeatable, default a placeholder to edit; `--events a,b` comma-separated event names, default workflow_run,pull_request; `--force` overwrite an existing file; `--config PATH` config file, default ~/.config/pollhook/config.json
+- `pollhook daemon init [--repo OWNER/NAME]... [--events a,b] [--force] [--config PATH]`: `--repo OWNER/NAME` repeatable, default a placeholder to edit; `--events a,b` comma-separated event names, default workflow_run,pull_request; `--force` overwrite an existing file; `--config PATH` config file, default ~/.config/pollhook/config.json
 - `pollhook config check [--config PATH]`: `--config PATH` config file, default ~/.config/pollhook/config.json
 - `pollhook config add-repo OWNER/NAME [--events a,b] [--interval N] [--config PATH]`: `--events a,b` comma-separated event names, default workflow_run,pull_request; `--interval N` poll interval in seconds; `--config PATH` config file, default ~/.config/pollhook/config.json
 - `pollhook config remove-repo OWNER/NAME [--config PATH]`: `--config PATH` config file, default ~/.config/pollhook/config.json
-- `pollhook daemon [--config PATH] [--idle-exit 30m]`: `--config PATH` config file, default ~/.config/pollhook/config.json
-- `pollhook status [--json]`: `--json` prints the raw status body
+- `pollhook daemon start [--config PATH]`: `--config PATH` config file, default ~/.config/pollhook/config.json
+- `pollhook daemon status [--json]`: `--json` prints the raw status body
+- `pollhook daemon run [--config PATH] [--idle-exit 30m]`: `--config PATH` config file, default ~/.config/pollhook/config.json
 - `pollhook deliveries [--limit N] [--repo OWNER/NAME]`: `--limit N` how many to print, default 20; `--repo OWNER/NAME` targets one repository
 - `pollhook emit [--brief]`: `--brief` one human line per delivery instead of the payload
 - `pollhook run <run-id> [--repo OWNER/NAME] [--timeout 30m]`: `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
