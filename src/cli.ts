@@ -3,7 +3,7 @@ import "./quiet.ts";
 import { configPath, loadConfig } from "./config.ts";
 import { positionals, valueFlag } from "./cli/args.ts";
 import { initCommand, runConfigCommand } from "./cli/config-commands.ts";
-import { dispatchCommand } from "./cli/commands.ts";
+import { dispatchCommand, eventsCommand } from "./cli/commands.ts";
 import { runDaemonCommand } from "./cli/daemon-commands.ts";
 import { forwardRequest, isForwardInvocation, runForward } from "./cli/forward.ts";
 import { brief } from "./cli/format.ts";
@@ -22,6 +22,7 @@ async function main(argv: string[]): Promise<number> {
   const handled = runConfigCommand(command, args);
   if (handled !== undefined) return handled;
   if (command === "daemon" && positionals(args)[0] === "init") return initCommand(args);
+  if (command === "events") return eventsCommand();
 
   const configFile = configPath(valueFlag(args, "--config"));
   process.env.POLLHOOK_CONFIG = configFile;

@@ -112,6 +112,14 @@ test("the SQLite experimental warning is not printed", async () => {
   assert.match(result.stderr, /not running/);
 });
 
+test("events lists the catalog without a config", async () => {
+  const missing = join(tempStateDir(), "no-such-config.json");
+  const result = await cli(["events"], missing);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^workflow_run\t\d+s$/m);
+});
+
 test("a non-numeric pull request number and an overflowing timeout fail fast", async () => {
   const stateDir = tempStateDir();
   const configPath = writeConfig(stateDir);

@@ -46,7 +46,7 @@ export async function dispatchCommand(
   return handler(config, args);
 }
 
-function eventsCommand(): Promise<number> {
+export function eventsCommand(): Promise<number> {
   for (const event of IMPLEMENTED_EVENTS) {
     process.stdout.write(`${event}\t${ADAPTERS[event].intervalFloorMs / 1000}s\n`);
   }
