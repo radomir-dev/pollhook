@@ -23,6 +23,8 @@ interface OrgConfig extends EventTuning {
 export interface DeliverConfig {
   url: string;
   secret?: string;
+  repos?: string[];
+  events?: EventName[];
 }
 
 export interface Config extends EventTuning {
@@ -176,7 +178,39 @@ function parseDeliver(value: unknown, path: string): DeliverConfig {
   if (value.secret !== undefined && typeof value.secret !== "string") {
     throw new Error(`config ${path}: deliver.secret must be a string`);
   }
-  return value.secret === undefined ? { url: value.url } : { url: value.url, secret: value.secret };
+  return {
+    url: value.url,
+    ...(value.secret === undefined ? {} : { secret: value.secret }),
+    ...(value.repos === undefined ? {} : { repos: deliverRepos(value.repos, path) }),
+    ...(value.events === undefined ? {} : { events: deliverEvents(value.events, path) }),
+  };
+}
+
+function deliverRepos(value: unknown, path: string): string[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`config ${path}: deliver.repos must be a non-empty array`);
+  }
+  for (const repo of value) {
+    if (typeof repo !== "string" || !REPO_PATTERN.test(repo)) {
+      throw new Error(`config ${path}: deliver.repos entries must look like owner/name`);
+    }
+  }
+  return [...new Set(value as string[])];
+}
+
+function deliverEvents(value: unknown, path: string): EventName[] {
+  const allowed = implementedEvents("repo").concat(implementedEvents("org"));
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`config ${path}: deliver.events must be a non-empty array`);
+  }
+  for (const event of value) {
+    if (!allowed.includes(event as EventName)) {
+      throw new Error(
+        `config ${path}: event "${String(event)}" cannot be delivered; supported: ${allowed.join(", ")}`,
+      );
+    }
+  }
+  return [...new Set(value as EventName[])];
 }
 
 function positiveNumber(value: unknown, fallback: number): number {

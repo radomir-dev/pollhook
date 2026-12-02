@@ -111,7 +111,9 @@ Exit codes for the wait commands: `0` success, `1` the thing failed, `8` timeout
    replays what it missed from the local store, printing each delivery once.
 3. **Feed a webhook handler.** Set `deliver.url` to a loopback address and pollhook
    POSTs GitHub-shaped requests with `X-GitHub-Event`, `X-GitHub-Delivery` and,
-   with a `secret`, a real `X-Hub-Signature-256`.
+   with a `secret`, a real `X-Hub-Signature-256`. `deliver.repos` and `deliver.events`
+   narrow what reaches it, so one repository's noise never wakes another one's
+   consumer.
 
 ## Configuration
 
@@ -150,8 +152,12 @@ reported as `configError` in `pollhook daemon status` and the old config keeps r
 4. **`orgs`** covers organisation-level events (`team`, `membership`, `package`,
    `registry_package`). `packageTypes` narrows the package registries polled; the
    default is all six, and the narrowing applies to both package events.
-5. **`deliver.url`** must be loopback. The control socket is a unix socket at
-   `$XDG_RUNTIME_DIR/pollhook.sock`, so pollhook opens no network port.
+5. **`deliver`** POSTs every matching delivery to a loopback `url`, retries with
+   backoff, and keeps the filter in `repos` and `events` (both optional, both
+   exact). A sink that keeps failing shows up in `pollhook daemon status` as
+   `sink <url> failures=N last_error=...` instead of vanishing into the log. The
+   control socket is a unix socket at `$XDG_RUNTIME_DIR/pollhook.sock`, so pollhook
+   opens no network port.
 6. **`$schema`** points editors at [pollhook.schema.json](pollhook.schema.json), which
    autocompletes event names and flags typos while you type. `pollhook daemon init` adds it
    for you, and `pollhook config check` warns about keys pollhook ignores.
