@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.0](https://github.com/radomir-dev/pollhook/compare/v0.10.1...v0.11.0) (2026-12-02)
+
+
+### Features
+
+* **cli:** make the daemon explicit and poll in the waiter ([18190cf](https://github.com/radomir-dev/pollhook/commit/18190cf58cce2d14f5fc8c7e18463e4ec363d1e3))
+* **cli:** take the gh webhook forward flags and stream payloads ([9ad23e6](https://github.com/radomir-dev/pollhook/commit/9ad23e6b59c08fa71cf615a95b9a967137201970))
+* filter the delivery sink and report it in status (closes [#46](https://github.com/radomir-dev/pollhook/issues/46)) ([b1d686d](https://github.com/radomir-dev/pollhook/commit/b1d686d9d2d6a1e1e0c2d2fd8f4d1b82f1e990be))
+* filter the delivery sink and report it in status (closes [#46](https://github.com/radomir-dev/pollhook/issues/46)) ([5942f6f](https://github.com/radomir-dev/pollhook/commit/5942f6f0c2537e828e5ce264db8bed9631311d7e))
+
 ## [0.10.1](https://github.com/radomir-dev/pollhook/compare/v0.10.0...v0.10.1) (2026-11-29)
 
 
