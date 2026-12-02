@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
 import { StateStore } from "../src/db.ts";
@@ -74,4 +76,44 @@ test("deliveries survive a reopen and are not re-recorded", () => {
   assert.equal(repeated, null);
   assert.equal(second.countDeliveries(), 1);
   second.close();
+});
+
+test("a second writer waits for a short transaction instead of failing", async () => {
+  const path = join(tempStateDir(), "state.db");
+  const first = new StateStore(path);
+  const second = new StateStore(path);
+  const holder = spawn(process.execPath, [
+    "-e",
+    `const { DatabaseSync } = require("node:sqlite");
+     const db = new DatabaseSync(${JSON.stringify(path)});
+     db.exec("begin immediate");
+     setTimeout(() => { db.exec("rollback"); db.close(); }, 300);`,
+  ]);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  try {
+    assert.ok(
+      second.recordDelivery("acme/app", "workflow_run", "completed", "7", "state", {
+        action: "completed",
+      }),
+      "the second connection waits out the busy timeout",
+    );
+  } finally {
+    await new Promise((resolve) => holder.on("close", resolve));
+    first.close();
+    second.close();
+  }
+});
+
+test("the database file is private and busy_timeout is set", () => {
+  const path = join(tempStateDir(), "state.db");
+  const db = new StateStore(path);
+  try {
+    const timeout = db.db.prepare("pragma busy_timeout").get() as { timeout: number };
+    assert.equal(timeout.timeout, 5000);
+    if (process.platform !== "win32") {
+      assert.equal(statSync(path).mode & 0o777, 0o600);
+    }
+  } finally {
+    db.close();
+  }
 });

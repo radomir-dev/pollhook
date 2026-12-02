@@ -51,5 +51,6 @@ function nextPollFor(nextDue: Map<string, number>, status: RepoStatus): string |
 }
 
 export function isPermanent(error: unknown): boolean {
+  if ((error as { rateLimited?: boolean } | null)?.rateLimited) return false;
   return isStatus(error, 403) || isStatus(error, 404);
 }

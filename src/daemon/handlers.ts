@@ -7,6 +7,9 @@ import { errorMessage } from "../util.ts";
 import { Waiter } from "./waiter.ts";
 
 const DEFAULT_WAIT_MS = 30 * 60 * 1000;
+const MAX_WAIT_MS = 24 * 60 * 60 * 1000;
+const MAX_LINE_LENGTH = 1024 * 1024;
+const MAX_DELIVERIES = 1000;
 const WAIT_KINDS = new Set(["run", "checks", "pr", "pages", "event"]);
 
 export function handleConnection(socket: Socket, ctx: DaemonContext): void {
@@ -14,7 +17,15 @@ export function handleConnection(socket: Socket, ctx: DaemonContext): void {
   let buffer = "";
   socket.setEncoding("utf8");
   socket.on("data", (chunk: string) => {
-    buffer = drain(socket, buffer + chunk, ctx, cleanup);
+    buffer += chunk;
+    const newline = buffer.indexOf("\n");
+    if ((newline < 0 && buffer.length > MAX_LINE_LENGTH) || newline > MAX_LINE_LENGTH) {
+      writeLine(socket, { ok: false, error: "request line too long" });
+      socket.destroy();
+      buffer = "";
+      return;
+    }
+    buffer = drain(socket, buffer, ctx, cleanup);
   });
   socket.on("close", () => {
     for (const fn of cleanup) fn();
@@ -74,7 +85,7 @@ function handleRequest(
     case "deliveries":
       writeLine(socket, {
         ok: true,
-        body: ctx.db.listDeliveries(Number(message.limit ?? 20), message.repo),
+        body: ctx.db.listDeliveries(clampLimit(message.limit), message.repo),
       });
       return;
     case "poke":
@@ -117,7 +128,8 @@ function subscribe(
   cleanup.push(() => ctx.listeners.delete(listener));
   writeLine(socket, { ok: true, body: { subscribed: true, pid: process.pid } });
   if (typeof since === "string") {
-    for (const delivery of ctx.db.deliveriesSince(since))
+    const from = new Date(since).toISOString();
+    for (const delivery of ctx.db.deliveriesSince(from))
       writeLine(socket, { ok: true, body: delivery });
   }
 }
@@ -139,9 +151,21 @@ function onWait(
   }
   seedChecksHead(ctx, request);
   ctx.waiters.count += 1;
-  const waiter = new Waiter(socket, request, ctx, Number(message.timeoutMs ?? DEFAULT_WAIT_MS));
+  const waiter = new Waiter(socket, request, ctx, clampTimeout(message.timeoutMs));
   cleanup.push(() => waiter.cancel());
   waiter.start();
+}
+
+function clampLimit(value: unknown): number {
+  const limit = Number(value ?? 20);
+  if (!Number.isFinite(limit)) return 20;
+  return Math.min(Math.max(1, Math.trunc(limit)), MAX_DELIVERIES);
+}
+
+function clampTimeout(value: unknown): number {
+  const timeout = Number(value ?? DEFAULT_WAIT_MS);
+  if (!Number.isFinite(timeout)) return DEFAULT_WAIT_MS;
+  return Math.min(Math.max(1, timeout), MAX_WAIT_MS);
 }
 
 function seedChecksHead(ctx: DaemonContext, request: WaitRequest): void {

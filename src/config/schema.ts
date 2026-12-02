@@ -1,7 +1,7 @@
 import { implementedEvents } from "../registry.ts";
 import { PACKAGE_TYPES } from "../types.ts";
 import type { EventName } from "../types.ts";
-import { MIN_INTERVAL_SECONDS } from "./help.ts";
+import { MAX_INTERVAL_SECONDS, MIN_INTERVAL_SECONDS } from "./help.ts";
 
 type Schema = Record<string, any>;
 
@@ -10,6 +10,7 @@ export const SCHEMA_URL = "https://unpkg.com/pollhook/pollhook.schema.json";
 const interval = (description: string): Schema => ({
   type: "number",
   minimum: MIN_INTERVAL_SECONDS,
+  maximum: MAX_INTERVAL_SECONDS,
   description,
 });
 

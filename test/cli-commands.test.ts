@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { join } from "node:path";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "vitest";
@@ -8,7 +7,7 @@ import { GitHub } from "../src/github.ts";
 import { dispatchCommand } from "../src/cli/commands.ts";
 import { runDaemonCommand } from "../src/cli/daemon-commands.ts";
 import type { Config } from "../src/config.ts";
-import { startDaemon } from "../src/daemon.ts";
+import { startDaemon, socketPathFor } from "../src/daemon.ts";
 import { FakeGitHub, fakeApi, tempStateDir } from "./helpers.ts";
 
 function repoConfig(stateDir: string, repos: string[]): Config {
@@ -53,7 +52,7 @@ async function withDaemon(repos: string[], run: (config: Config) => Promise<void
   );
   const daemon = await startDaemon(config, {
     gh,
-    socketPath: join(stateDir, "pollhook.sock"),
+    socketPath: socketPathFor(config),
     watch: false,
   });
   try {

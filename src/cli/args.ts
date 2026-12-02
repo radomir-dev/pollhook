@@ -38,15 +38,26 @@ export function positionals(args: string[]): string[] {
   return result;
 }
 
+const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
+
 export function parseDuration(value: string | undefined, fallbackMs: number): number {
   if (!value) return fallbackMs;
   const match = /^(\d+)(s|m|h)?$/.exec(value);
-  if (!match) throw new Error(`invalid --timeout ${value}`);
+  if (!match) throw new Error(`invalid duration ${value}`);
   const amount = Number(match[1]);
   const unit = match[2] ?? "s";
-  if (unit === "h") return amount * 3_600_000;
-  if (unit === "m") return amount * 60_000;
-  return amount * 1000;
+  const ms = unit === "h" ? amount * 3_600_000 : unit === "m" ? amount * 60_000 : amount * 1000;
+  if (ms <= 0 || ms > MAX_DURATION_MS) {
+    throw new Error(`invalid duration ${value}: it must be between 1s and 24h`);
+  }
+  return ms;
+}
+
+export function positiveInteger(value: string, name: string): number {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number <= 0)
+    throw new Error(`${name} must be a positive integer`);
+  return number;
 }
 
 export function required<T>(value: T | undefined, name: string): T {

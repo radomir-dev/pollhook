@@ -4,9 +4,12 @@ import { writeFileSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
 import { join } from "node:path";
 import { test } from "vitest";
+import { sha256 } from "../src/util.ts";
 import { tempStateDir } from "./helpers.ts";
 
 const root = join(import.meta.dirname, "..");
+const socketFor = (stateDir: string) =>
+  join(stateDir, `pollhook-${sha256(stateDir).slice(0, 8)}.sock`);
 const ack = { ok: true, body: { subscribed: true } };
 const delivery = (id: string, createdAt: string) => ({ ok: true, body: { id, createdAt } });
 
@@ -26,7 +29,7 @@ async function stub(
       onConnection(socket, chunk.trim(), requests.length);
     });
   });
-  await new Promise<void>((resolve) => server.listen(join(stateDir, "pollhook.sock"), resolve));
+  await new Promise<void>((resolve) => server.listen(socketFor(stateDir), resolve));
   return { server, requests };
 }
 

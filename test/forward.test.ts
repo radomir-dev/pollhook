@@ -43,11 +43,11 @@ class SightingGitHub extends FakeGitHub {
   }
 }
 
-function config(): Config {
+function config(stateDir = tempStateDir()): Config {
   return parseConfig(
     {
       repos: [{ repo: "acme/app", events: ["workflow_run"], intervalSeconds: 5 }],
-      stateDir: tempStateDir(),
+      stateDir,
     },
     "test",
   );
@@ -100,6 +100,27 @@ test("forward rejects what gh would reject, with a usage hint", () => {
   }
 });
 
+test("forward takes only a hostname or address for --github-host", () => {
+  assert.equal(
+    forwardRequest(["-E", "workflow_run", "-R", "acme/app", "-H", "ghe.example.com:8443"]).host,
+    "ghe.example.com:8443",
+  );
+  for (const host of [
+    "github.com@evil.example",
+    "evil.example/path",
+    "https://evil.example",
+    "evil.example?x=1",
+    "127.0.0.1:99999",
+    "evil example",
+  ]) {
+    assert.throws(
+      () => forwardRequest(["-E", "workflow_run", "-R", "acme/app", "-H", host]),
+      /github-host/,
+      host,
+    );
+  }
+});
+
 test("forward prints the payloads and a ping, and keeps the log on stderr", async () => {
   const stdout = sink();
   const stderr = sink();
@@ -123,6 +144,41 @@ test("forward primes silently: nothing is reported before it starts", async () =
     [undefined],
     "a run that finished before the start is never reported",
   );
+});
+
+test("two forwarders on the same state directory both see the event", async () => {
+  const stateDir = tempStateDir();
+  const firstOut = sink();
+  const secondOut = sink();
+  const firstStop = new AbortController();
+  const secondStop = new AbortController();
+  const first = runForward(
+    { config: config(stateDir) },
+    {
+      gh: new SightingGitHub([run("in_progress"), run("success")]),
+      out: firstOut,
+      err: sink(),
+      signal: firstStop.signal,
+    },
+  );
+  const second = runForward(
+    { config: config(stateDir) },
+    {
+      gh: new SightingGitHub([run("in_progress"), run("success")]),
+      out: secondOut,
+      err: sink(),
+      signal: secondStop.signal,
+    },
+  );
+  await untilTrue(
+    () => firstOut.text().includes("workflow_run") && secondOut.text().includes("workflow_run"),
+  );
+  firstStop.abort();
+  secondStop.abort();
+  await Promise.all([first, second]);
+
+  assert.match(firstOut.text(), /"id":42/);
+  assert.match(secondOut.text(), /"id":42/);
 });
 
 async function drain(

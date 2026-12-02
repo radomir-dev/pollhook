@@ -45,9 +45,9 @@ async function startBackground(config: Config): Promise<number> {
     process.stdout.write(`pollhook is already running (socket ${socketPathFor(config)})\n`);
     return 0;
   }
-  mkdirSync(config.stateDir, { recursive: true });
+  mkdirSync(config.stateDir, { recursive: true, mode: 0o700 });
   const logPath = join(config.stateDir, "daemon.log");
-  const log = openSync(logPath, "a");
+  const log = openSync(logPath, "a", 0o600);
   const child = spawn(
     process.execPath,
     [...process.execArgv, process.argv[1]!, "daemon", "run", "--idle-exit", IDLE_EXIT],

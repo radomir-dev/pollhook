@@ -1,4 +1,5 @@
 {
+  "$schema": "https://unpkg.com/pollhook/pollhook.schema.json",
   "repos": [
     {
       "repo": "acme/app",

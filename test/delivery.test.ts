@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { loadConfig } from "../src/config.ts";
 import { deliveryHeaders, signatureHeaders } from "../src/delivery.ts";
 import type { Delivery } from "../src/types.ts";
+import { VERSION } from "../src/version.ts";
 import { tempStateDir } from "./helpers.ts";
 
 function configFile(raw: unknown): string {
@@ -40,6 +41,24 @@ test("delivery headers carry GitHub's event and delivery identity", () => {
   assert.equal(headers["x-github-hook-installation-target-type"], "repository");
   assert.equal(headers["x-github-hook-installation-target-id"], "42");
   assert.equal(headers["content-type"], "application/json");
+  assert.equal(headers["user-agent"], `pollhook/${VERSION}`);
+});
+
+test("organisation events are labelled as organisation hooks", () => {
+  const delivery: Delivery = {
+    id: "22222222-2222-2222-2222-222222222222",
+    repo: "acme",
+    event: "organization",
+    action: "member_added",
+    key: "m:ann",
+    payload: { action: "member_added", organization: { login: "acme", id: 9 } },
+    createdAt: new Date().toISOString(),
+    deliveredAt: null,
+  };
+  const headers = deliveryHeaders(delivery);
+
+  assert.equal(headers["x-github-hook-installation-target-type"], "organization");
+  assert.equal(headers["x-github-hook-installation-target-id"], "9");
 });
 
 test("config fills defaults and accepts a loopback delivery target", () => {

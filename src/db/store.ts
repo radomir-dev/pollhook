@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Delivery, EventName, Snapshot, SnapshotRow, SnapshotStore } from "../types.ts";
@@ -8,6 +8,14 @@ import { DurationRepository } from "./durations.ts";
 import { KEEP_PER_GROUP, SCHEMA } from "./schema.ts";
 import { SnapshotRepository } from "./snapshots.ts";
 
+function protect(path: string): void {
+  for (const file of [path, `${path}-wal`, `${path}-shm`]) {
+    try {
+      chmodSync(file, 0o600);
+    } catch {}
+  }
+}
+
 export class StateStore implements SnapshotStore {
   readonly db: DatabaseSync;
   readonly snapshots: SnapshotRepository;
@@ -16,14 +24,18 @@ export class StateStore implements SnapshotStore {
   private readonly cursors: CursorRepository;
 
   constructor(path: string) {
-    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+    if (path !== ":memory:") {
+      mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    }
     this.db = new DatabaseSync(path);
+    this.db.exec("pragma busy_timeout = 5000");
     this.db.exec("pragma journal_mode = wal");
     this.db.exec(SCHEMA);
     this.snapshots = new SnapshotRepository(this.db);
     this.deliveries = new DeliveryRepository(this.db);
     this.cursors = new CursorRepository(this.db);
     this.durations = new DurationRepository(this.db);
+    if (path !== ":memory:") protect(path);
   }
 
   getSnapshot(repo: string, event: string, key: string): Snapshot | null {

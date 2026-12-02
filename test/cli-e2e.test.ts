@@ -112,6 +112,19 @@ test("the SQLite experimental warning is not printed", async () => {
   assert.match(result.stderr, /not running/);
 });
 
+test("a non-numeric pull request number and an overflowing timeout fail fast", async () => {
+  const stateDir = tempStateDir();
+  const configPath = writeConfig(stateDir);
+
+  const badPr = await cli(["pr", "abc", "--until", "merged"], configPath);
+  assert.equal(badPr.status, 2);
+  assert.match(badPr.stderr, /pull request number must be a positive integer/);
+
+  const badTimeout = await cli(["run", "7", "--timeout", "1000000h"], configPath);
+  assert.equal(badTimeout.status, 2);
+  assert.match(badTimeout.stderr, /between 1s and 24h/);
+});
+
 test("a first-time user is guided from no config to a valid one", async () => {
   const stateDir = tempStateDir();
   const path = join(stateDir, "fresh", "config.json");

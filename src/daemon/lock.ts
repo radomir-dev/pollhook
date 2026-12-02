@@ -30,7 +30,7 @@ function createLock(path: string): boolean {
 }
 
 export function acquireLock(stateDir: string): () => void {
-  mkdirSync(stateDir, { recursive: true });
+  mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   const path = join(stateDir, "daemon.lock");
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (createLock(path)) return () => release(path);
