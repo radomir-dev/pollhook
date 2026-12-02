@@ -8,6 +8,7 @@ import { runDaemonCommand } from "./cli/daemon-commands.ts";
 import { forwardRequest, isForwardInvocation, runForward } from "./cli/forward.ts";
 import { brief } from "./cli/format.ts";
 import { stream } from "./cli/rpc.ts";
+import { serveMcp } from "./mcp/server.ts";
 import { USAGE } from "./cli/usage.ts";
 import { errorMessage } from "./util.ts";
 
@@ -27,6 +28,10 @@ async function main(argv: string[]): Promise<number> {
   process.env.POLLHOOK_CONFIG = configFile;
   const config = loadConfig(configFile);
   if (command === "daemon") return runDaemonCommand(config, args);
+  if (command === "mcp") {
+    await serveMcp(config);
+    return 0;
+  }
   if (command === "emit") {
     await stream(config, { op: "emit" }, args.includes("--brief") ? brief : undefined);
     return 0;

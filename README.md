@@ -109,7 +109,11 @@ Exit codes for the wait commands: `0` success, `1` the thing failed, `8` timeout
    `--brief` prints one readable line per delivery. A config edit does not drop the
    stream, and if the daemon restarts or crashes `emit` reconnects with backoff and
    replays what it missed from the local store, printing each delivery once.
-3. **Feed a webhook handler.** Set `deliver.url` to a loopback address and pollhook
+3. **Serve MCP.** `pollhook mcp` speaks the Model Context Protocol over stdio and
+   answers `status`, `deliveries` and `wait` from the running daemon, so a host
+   configures one server instead of shelling out to three commands. It is a thin
+   client of the daemon: no second poller, no second GitHub quota.
+4. **Feed a webhook handler.** Set `deliver.url` to a loopback address and pollhook
    POSTs GitHub-shaped requests with `X-GitHub-Event`, `X-GitHub-Delivery` and,
    with a `secret`, a real `X-Hub-Signature-256`.
 
@@ -229,6 +233,7 @@ without access); they retry hourly. `status --json` has the reasons.
 | `pollhook daemon status [--json]` | Shows last and next poll per target, quota, degraded adapters and waiters. |
 | `pollhook daemon run [--config PATH] [--idle-exit 30m]` | Runs the daemon in the foreground, for systemd and containers. |
 | `pollhook events` | Lists every implemented event with its polling floor. |
+| `pollhook mcp` | Speaks MCP over stdio and answers status, deliveries and wait from the running daemon. |
 | `pollhook deliveries [--limit N] [--repo OWNER/NAME]` | Prints recent deliveries from the state store. |
 | `pollhook emit [--brief]` | Streams deliveries from the daemon as JSON lines until stopped, reconnecting and replaying after a restart. |
 | `pollhook run <run-id> [--repo OWNER/NAME] [--timeout 30m]` | Waits for a workflow run and exits with its conclusion. |

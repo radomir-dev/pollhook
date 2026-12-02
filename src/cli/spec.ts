@@ -95,6 +95,12 @@ export const COMMANDS: CommandSpec[] = [
   },
   { name: "events", args: "", summary: "Lists every implemented event with its polling floor." },
   {
+    name: "mcp",
+    args: "",
+    summary:
+      "Speaks MCP over stdio and answers status, deliveries and wait from the running daemon.",
+  },
+  {
     name: "deliveries",
     args: "[--limit N] [--repo OWNER/NAME]",
     summary: "Prints recent deliveries from the state store.",
