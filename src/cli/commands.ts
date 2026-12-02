@@ -1,10 +1,12 @@
 import type { Config } from "../config.ts";
 import { EVENTS_DOC_URL } from "../config/help.ts";
+import { ADAPTERS, IMPLEMENTED_EVENTS } from "../registry.ts";
+import { resolveToken } from "../github.ts";
 import type { EventName } from "../types.ts";
 import type { WaitRequest } from "../waits.ts";
 import { parseDuration, positionals, required, valueFlag, values } from "./args.ts";
+import { waitLocally } from "./local-waits.ts";
 import { rpc, type RpcResponse } from "./rpc.ts";
-import { DaemonUnreachable } from "./socket.ts";
 import { USAGE } from "./usage.ts";
 
 type Handler = (config: Config, args: string[]) => Promise<number>;
@@ -13,7 +15,6 @@ type Until = "merged" | "closed" | "reviewed" | "conflict";
 const UNTIL = new Set(["merged", "closed", "reviewed", "conflict"]);
 
 const handlers: Record<string, Handler> = {
-  status: statusCommand,
   events: eventsCommand,
   deliveries: deliveriesCommand,
   run: runCommand,
@@ -23,7 +24,6 @@ const handlers: Record<string, Handler> = {
   wait: waitCommand,
   cleanup: cleanupCommand,
   poke: pokeCommand,
-  stop: stopCommand,
 };
 
 export async function dispatchCommand(
@@ -39,23 +39,12 @@ export async function dispatchCommand(
   return handler(config, args);
 }
 
-async function statusCommand(config: Config, args: string[]): Promise<number> {
-  const body = unwrap(await rpc(config, { op: "status" }));
-  if (args.includes("--json")) process.stdout.write(`${JSON.stringify(body)}\n`);
-  else printStatus(body);
-  return 0;
-}
-
-async function eventsCommand(config: Config): Promise<number> {
-  const body = unwrap(await rpc(config, { op: "events" })) as Array<{
-    event: string;
-    intervalFloorSeconds: number;
-  }>;
-  for (const event of body) {
-    process.stdout.write(`${event.event}\t${event.intervalFloorSeconds}s\n`);
+function eventsCommand(): Promise<number> {
+  for (const event of IMPLEMENTED_EVENTS) {
+    process.stdout.write(`${event}\t${ADAPTERS[event].intervalFloorMs / 1000}s\n`);
   }
   process.stderr.write(`what each event reports: ${EVENTS_DOC_URL}\n`);
-  return 0;
+  return Promise.resolve(0);
 }
 
 async function deliveriesCommand(config: Config, args: string[]): Promise<number> {
@@ -104,7 +93,7 @@ async function waitCommand(config: Config, args: string[]): Promise<number> {
   if (!event) throw new Error("--event is required");
   const request: WaitRequest = {
     kind: "event",
-    repo: valueFlag(args, "--repo"),
+    repo: valueFlag(args, "--repo") ?? repoFor(config, args),
     event,
     match: parseMatches(args),
   };
@@ -113,18 +102,6 @@ async function waitCommand(config: Config, args: string[]): Promise<number> {
 
 async function pokeCommand(config: Config, args: string[]): Promise<number> {
   unwrap(await rpc(config, { op: "poke", repo: valueFlag(args, "--repo") }));
-  return 0;
-}
-
-async function stopCommand(config: Config): Promise<number> {
-  try {
-    unwrap(await rpc(config, { op: "stop" }, { autostart: false }));
-  } catch (error) {
-    if (!(error instanceof DaemonUnreachable)) throw error;
-    process.stdout.write("pollhook is not running\n");
-    return 0;
-  }
-  process.stdout.write("stopped pollhook\n");
   return 0;
 }
 
@@ -151,17 +128,14 @@ function parseMatches(args: string[]): Record<string, string> {
   return match;
 }
 
-async function waitFor(config: Config, request: WaitRequest, args: string[]): Promise<RpcResponse> {
-  return rpc(config, {
-    op: "wait",
-    request,
-    timeoutMs: parseDuration(valueFlag(args, "--timeout"), 30 * 60_000),
-  });
+async function waitFor(config: Config, request: WaitRequest, args: string[]) {
+  resolveToken();
+  return waitLocally(config, request, parseDuration(valueFlag(args, "--timeout"), 30 * 60_000));
 }
 
-function finishWait(response: RpcResponse): number {
-  process.stdout.write(`${JSON.stringify(unwrap(response))}\n`);
-  return response.exitCode ?? 2;
+function finishWait(outcome: { exitCode: number; body: Record<string, unknown> }): number {
+  process.stdout.write(`${JSON.stringify(outcome.body)}\n`);
+  return outcome.exitCode;
 }
 
 function unwrap(response: RpcResponse): any {
@@ -174,24 +148,4 @@ function repoFor(config: Config, args: string[]): string {
   if (explicit) return explicit;
   if (config.repos.length === 1) return config.repos[0]!.repo;
   throw new Error("multiple repositories configured: pass --repo");
-}
-
-function printStatus(body: any): void {
-  for (const repo of body.repos) {
-    const error = repo.lastError ? `  error=${repo.lastError}` : "";
-    const degraded = repo.degraded?.length
-      ? `  degraded=${repo.degraded.map((item: any) => item.event).join(",")}`
-      : "";
-    process.stdout.write(
-      `${repo.repo}  events=${repo.events.length}  last_poll=${repo.lastPollAt ?? "-"}  next_poll=${repo.nextPollAt ?? "-"}  last_event=${repo.lastEventAt ?? "-"}${error}${degraded}\n`,
-    );
-  }
-  if (body.quota) {
-    process.stdout.write(
-      `quota ${body.quota.remaining}/${body.quota.limit} remaining, resets ${body.quota.resetAt ?? "-"}\n`,
-    );
-  }
-  process.stdout.write(
-    `deliveries ${body.deliveries}, waiters ${body.waiters}, streams ${body.streams ?? 0}, pid ${body.pid}\n`,
-  );
 }

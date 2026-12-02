@@ -3,6 +3,12 @@ import type { DeliverConfig } from "./config.ts";
 import type { Delivery } from "./types.ts";
 import { sleep } from "./util.ts";
 
+export function sinkAccepts(sink: DeliverConfig, delivery: Delivery): boolean {
+  if (sink.repos && !sink.repos.includes(delivery.repo)) return false;
+  if (sink.events && !sink.events.includes(delivery.event)) return false;
+  return true;
+}
+
 export function signatureHeaders(body: string, secret?: string): Record<string, string> {
   if (!secret) return {};
   return {
@@ -11,7 +17,13 @@ export function signatureHeaders(body: string, secret?: string): Record<string, 
   };
 }
 
-export function deliveryHeaders(delivery: Delivery, secret?: string): Record<string, string> {
+export interface Outgoing {
+  id: string;
+  event: string;
+  payload: Record<string, unknown>;
+}
+
+export function deliveryHeaders(delivery: Outgoing, secret?: string): Record<string, string> {
   const body = JSON.stringify(delivery.payload);
   return {
     "content-type": "application/json",
@@ -32,7 +44,7 @@ const BASE_DELAY_MS = 500;
 
 class Rejected extends Error {}
 
-export async function postDelivery(delivery: Delivery, target: DeliverConfig): Promise<void> {
+export async function postDelivery(delivery: Outgoing, target: DeliverConfig): Promise<void> {
   const body = JSON.stringify(delivery.payload);
   let lastError: unknown = new Error("delivery was never attempted");
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {

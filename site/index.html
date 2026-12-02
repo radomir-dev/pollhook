@@ -215,13 +215,15 @@
               <pre
                 class="terminal-screen"
                 aria-label="Terminal session commands and output"
-              ><code><span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook init --repo acme/app --events workflow_run,pull_request</span></span>
+              ><code><span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook daemon init --repo acme/app --events workflow_run,pull_request</span></span>
 <span class="t-line t-out">wrote /home/you/.config/pollhook/config.json</span>
-<span class="t-line t-out">next: pollhook status</span>
+<span class="t-line t-out">next: pollhook daemon start</span>
 <span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook run 1234567890</span></span>
 <span class="t-line t-out">{&quot;name&quot;:&quot;CI&quot;,&quot;conclusion&quot;:&quot;<span class="t-success">success</span>&quot;,&quot;head_sha&quot;:&quot;abc1234&quot;,&quot;url&quot;:&quot;https://github.com/acme/app/actions/runs/1234567890&quot;}</span>
 <span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">echo $?</span></span>
 <span class="t-line t-out"><span class="t-success">0</span></span>
+<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook daemon start</span></span>
+<span class="t-line t-out">started pollhook (pid 4321, log /home/you/.local/state/pollhook/daemon.log)</span>
 <span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook emit --brief</span></span>
 <span class="t-line t-out">14:02:11 acme/app pull_request <span class="t-opened">opened</span> 42 Add retry to the uploader</span>
 <span class="t-line t-out">14:03:48 acme/app workflow_run completed 1234567890 CI <span class="t-success">success</span></span>
@@ -328,7 +330,7 @@
                 events:
               </p>
               <div class="snippet">
-                <pre><code>pollhook init --repo owner/name --events workflow_run,pull_request</code></pre>
+                <pre><code>pollhook daemon init --repo owner/name --events workflow_run,pull_request</code></pre>
                 <button class="snippet-copy" type="button" aria-label="Copy this command">
                   <svg
                     width="12"
@@ -354,8 +356,8 @@
                 <h3>Wait or stream events</h3>
               </div>
               <p>
-                The daemon starts itself automatically on the first command and exits after 30 idle
-                minutes (stop anytime with <code>pollhook stop</code>):
+                The wait commands poll for themselves; a stream needs the daemon, which exits after 30
+                idle minutes (stop anytime with <code>pollhook daemon stop</code>):
               </p>
               <div class="snippet">
                 <pre><code>pollhook run 1234567890</code></pre>

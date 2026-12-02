@@ -2,7 +2,6 @@ import type { Socket } from "node:net";
 import type { Config } from "../config.ts";
 import { socketPathFor } from "../daemon.ts";
 import { nowIso, sleep } from "../util.ts";
-import { connectDaemon } from "./autostart.ts";
 import { connectSocket } from "./socket.ts";
 
 export interface RpcResponse {
@@ -12,12 +11,8 @@ export interface RpcResponse {
   exitCode?: number;
 }
 
-export async function rpc(
-  config: Config,
-  message: Record<string, unknown>,
-  options: { autostart?: boolean } = {},
-): Promise<RpcResponse> {
-  const socket = await connectDaemon(config, options.autostart);
+export async function rpc(config: Config, message: Record<string, unknown>): Promise<RpcResponse> {
+  const socket = await connectSocket(socketPathFor(config));
   try {
     return await new Promise<RpcResponse>((resolve, reject) => {
       let buffer = "";
@@ -57,7 +52,7 @@ export async function stream(
 ): Promise<void> {
   const path = socketPathFor(config);
   const state: StreamState = { since: undefined, seen: new Set() };
-  let socket = await connectDaemon(config);
+  let socket = await connectSocket(path);
   for (;;) {
     await pump(socket, message, state, format);
     process.stderr.write("pollhook: connection lost, reconnecting\n");

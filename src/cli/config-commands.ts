@@ -15,7 +15,6 @@ import { configReport } from "./config-report.ts";
 const PLACEHOLDER = "owner/name";
 
 export function runConfigCommand(command: string, args: string[]): number | undefined {
-  if (command === "init") return initCommand(args);
   if (command !== "config") return undefined;
   const [action, ...rest] = positionals(args);
   const handler = ACTIONS[action ?? ""];
@@ -34,7 +33,7 @@ function eventsFrom(args: string[]): string[] {
   return events ? events.split(",").map((event) => event.trim()) : DEFAULT_EVENTS;
 }
 
-function initCommand(args: string[]): number {
+export function initCommand(args: string[]): number {
   const path = configPath(valueFlag(args, "--config"));
   if (existsSync(path) && !args.includes("--force")) {
     throw new Error(`${path} already exists; pass --force to overwrite it`);
@@ -44,7 +43,7 @@ function initCommand(args: string[]): number {
   process.stdout.write(`wrote ${path}\n`);
   if (repos.length === 0)
     process.stdout.write(`edit it: replace ${PLACEHOLDER} with a repository\n`);
-  process.stdout.write("next: pollhook status\n");
+  process.stdout.write("next: pollhook daemon start\n");
   return 0;
 }
 

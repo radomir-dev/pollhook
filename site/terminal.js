@@ -1,10 +1,10 @@
 const STEPS = [
   {
-    cmd: "pollhook init --repo acme/app --events workflow_run,pull_request",
+    cmd: "pollhook daemon init --repo acme/app --events workflow_run,pull_request",
     typeSpeed: 55, // ~18 characters a second, comfortable to read
     pauseBeforeOutput: 600,
     outputHtml:
-      '<span class="t-line t-out">wrote /home/you/.config/pollhook/config.json</span>\n<span class="t-line t-out">next: pollhook status</span>',
+      '<span class="t-line t-out">wrote /home/you/.config/pollhook/config.json</span>\n<span class="t-line t-out">next: pollhook daemon start</span>',
     pauseAfter: 2500,
   },
   {
@@ -21,6 +21,14 @@ const STEPS = [
     pauseBeforeOutput: 900,
     outputHtml: '<span class="t-line t-out"><span class="t-success">0</span></span>',
     pauseAfter: 2500,
+  },
+  {
+    cmd: "pollhook daemon start",
+    typeSpeed: 60,
+    pauseBeforeOutput: 800,
+    outputHtml:
+      '<span class="t-line t-out">started pollhook (pid 4321, log /home/you/.local/state/pollhook/daemon.log)</span>',
+    pauseAfter: 1500,
   },
   {
     cmd: "pollhook emit --brief",
@@ -45,13 +53,15 @@ const STEPS = [
 
 function getFinalHtml() {
   return [
-    '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook init --repo acme/app --events workflow_run,pull_request</span></span>',
+    '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook daemon init --repo acme/app --events workflow_run,pull_request</span></span>',
     '<span class="t-line t-out">wrote /home/you/.config/pollhook/config.json</span>',
-    '<span class="t-line t-out">next: pollhook status</span>',
+    '<span class="t-line t-out">next: pollhook daemon start</span>',
     '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook run 1234567890</span></span>',
     '<span class="t-line t-out">{&quot;name&quot;:&quot;CI&quot;,&quot;conclusion&quot;:&quot;<span class="t-success">success</span>&quot;,&quot;head_sha&quot;:&quot;abc1234&quot;,&quot;url&quot;:&quot;https://github.com/acme/app/actions/runs/1234567890&quot;}</span>',
     '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">echo $?</span></span>',
     '<span class="t-line t-out"><span class="t-success">0</span></span>',
+    '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook daemon start</span></span>',
+    '<span class="t-line t-out">started pollhook (pid 4321, log /home/you/.local/state/pollhook/daemon.log)</span>',
     '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook emit --brief</span></span>',
     '<span class="t-line t-out">14:02:11 acme/app pull_request <span class="t-opened">opened</span> 42 Add retry to the uploader</span>',
     '<span class="t-line t-out">14:03:48 acme/app workflow_run completed 1234567890 CI <span class="t-success">success</span></span>',

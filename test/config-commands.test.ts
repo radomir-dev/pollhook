@@ -2,16 +2,24 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
-import { runConfigCommand } from "../src/cli/config-commands.ts";
+import { initCommand, runConfigCommand } from "../src/cli/config-commands.ts";
 import { loadConfig } from "../src/config.ts";
 import { tempStateDir } from "./helpers.ts";
 
 function run(command: string, args: string[]): { code: number | undefined; out: string } {
+  return capture(() => runConfigCommand(command, args));
+}
+
+function runInit(args: string[]): { code: number | undefined; out: string } {
+  return capture(() => initCommand(args));
+}
+
+function capture(execute: () => number | undefined): { code: number | undefined; out: string } {
   const write = process.stdout.write.bind(process.stdout);
   let out = "";
   process.stdout.write = ((chunk: string) => ((out += chunk), true)) as typeof process.stdout.write;
   try {
-    return { code: runConfigCommand(command, args), out };
+    return { code: execute(), out };
   } finally {
     process.stdout.write = write;
   }
@@ -23,7 +31,7 @@ function fresh(): string {
 
 test("init writes a config that loads, creating the directory", () => {
   const path = fresh();
-  const result = run("init", [
+  const result = runInit([
     "--config",
     path,
     "--repo",
@@ -41,12 +49,12 @@ test("init writes a config that loads, creating the directory", () => {
     ["acme/app", "acme/lib"],
   );
   assert.deepEqual(config.repos[0]!.events, ["push", "release"]);
-  assert.match(result.out, /next: pollhook status/);
+  assert.match(result.out, /next: pollhook daemon start/);
 });
 
 test("init without a repo writes a placeholder and says to edit it", () => {
   const path = fresh();
-  const result = run("init", ["--config", path]);
+  const result = runInit(["--config", path]);
 
   assert.equal(loadConfig(path).repos[0]!.repo, "owner/name");
   assert.match(result.out, /replace owner\/name with a repository/);
@@ -54,33 +62,26 @@ test("init without a repo writes a placeholder and says to edit it", () => {
 
 test("init refuses to overwrite unless forced, and never writes an invalid file", () => {
   const path = fresh();
-  run("init", ["--config", path, "--repo", "acme/app"]);
+  runInit(["--config", path, "--repo", "acme/app"]);
   const original = readFileSync(path, "utf8");
 
   assert.throws(
-    () => run("init", ["--config", path, "--repo", "acme/other"]),
+    () => runInit(["--config", path, "--repo", "acme/other"]),
     /already exists.*--force/,
   );
   assert.equal(readFileSync(path, "utf8"), original);
 
-  run("init", ["--config", path, "--repo", "acme/other", "--force"]);
+  runInit(["--config", path, "--repo", "acme/other", "--force"]);
   assert.equal(loadConfig(path).repos[0]!.repo, "acme/other");
 
   const empty = fresh();
-  assert.throws(() => run("init", ["--config", empty, "--events", "pushh"]), /not available/);
+  assert.throws(() => runInit(["--config", empty, "--events", "pushh"]), /not available/);
   assert.equal(existsSync(empty), false);
 });
 
 test("check prints the resolved interval and strategy, with the adapter floor applied", () => {
   const path = fresh();
-  run("init", [
-    "--config",
-    path,
-    "--repo",
-    "acme/app",
-    "--events",
-    "workflow_run,dependabot_alert",
-  ]);
+  runInit(["--config", path, "--repo", "acme/app", "--events", "workflow_run,dependabot_alert"]);
   const raw = JSON.parse(readFileSync(path, "utf8"));
   writeFileSync(
     path,
@@ -101,7 +102,7 @@ test("check prints the resolved interval and strategy, with the adapter floor ap
 
 test("check lists organisation targets with their own events", () => {
   const path = fresh();
-  run("init", ["--config", path, "--repo", "acme/app"]);
+  runInit(["--config", path, "--repo", "acme/app"]);
   const raw = JSON.parse(readFileSync(path, "utf8"));
   writeFileSync(path, JSON.stringify({ ...raw, orgs: [{ org: "acme", events: ["team"] }] }));
 
@@ -113,7 +114,7 @@ test("check lists organisation targets with their own events", () => {
 
 test("check warns about keys it ignores but still passes", () => {
   const path = fresh();
-  run("init", ["--config", path, "--repo", "acme/app"]);
+  runInit(["--config", path, "--repo", "acme/app"]);
   const raw = JSON.parse(readFileSync(path, "utf8"));
   writeFileSync(path, JSON.stringify({ ...raw, intervalSeconds: 60 }));
   const writeErr = process.stderr.write.bind(process.stderr);
@@ -130,7 +131,7 @@ test("check warns about keys it ignores but still passes", () => {
 
 test("check fails on an invalid config", () => {
   const path = fresh();
-  run("init", ["--config", path, "--repo", "acme/app"]);
+  runInit(["--config", path, "--repo", "acme/app"]);
   writeFileSync(path, JSON.stringify({ repos: [{ repo: "acme/app", intervalSeconds: 1 }] }));
 
   assert.throws(() => run("config", ["check", "--config", path]), /at least 5/);
@@ -138,7 +139,7 @@ test("check fails on an invalid config", () => {
 
 test("add-repo and remove-repo round-trip and keep unrelated keys", () => {
   const path = fresh();
-  run("init", ["--config", path, "--repo", "acme/app"]);
+  runInit(["--config", path, "--repo", "acme/app"]);
   const raw = JSON.parse(readFileSync(path, "utf8"));
   writeFileSync(path, JSON.stringify({ ...raw, deliver: { url: "http://127.0.0.1:7345/hook" } }));
   const before = JSON.parse(readFileSync(path, "utf8"));
@@ -158,7 +159,7 @@ test("add-repo and remove-repo round-trip and keep unrelated keys", () => {
 
 test("a rejected edit leaves the file byte for byte untouched", () => {
   const path = fresh();
-  run("init", ["--config", path, "--repo", "acme/app"]);
+  runInit(["--config", path, "--repo", "acme/app"]);
   const original = readFileSync(path, "utf8");
 
   assert.throws(

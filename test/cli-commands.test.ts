@@ -6,9 +6,10 @@ import { test } from "vitest";
 import { StateStore } from "../src/db.ts";
 import { GitHub } from "../src/github.ts";
 import { dispatchCommand } from "../src/cli/commands.ts";
+import { runDaemonCommand } from "../src/cli/daemon-commands.ts";
 import type { Config } from "../src/config.ts";
 import { startDaemon } from "../src/daemon.ts";
-import { FakeGitHub, tempStateDir } from "./helpers.ts";
+import { FakeGitHub, fakeApi, tempStateDir } from "./helpers.ts";
 
 function repoConfig(stateDir: string, repos: string[]): Config {
   return {
@@ -75,6 +76,15 @@ test("an unknown command prints usage and exits 2", async () => {
   assert.match(result.err, /pollhook daemon/);
 });
 
+test("events lists the registry without a daemon", async () => {
+  const result = await capture(() =>
+    dispatchCommand(repoConfig(tempStateDir(), ["a/b"]), "events", []),
+  );
+
+  assert.match(result.out, /^workflow_run\t\d+s$/m);
+  assert.match(result.err, /docs\/events\.md/);
+});
+
 test("cleanup reports that no webhooks exist", async () => {
   const result = await capture(() =>
     dispatchCommand(repoConfig(tempStateDir(), ["a/b"]), "cleanup", []),
@@ -84,21 +94,17 @@ test("cleanup reports that no webhooks exist", async () => {
   assert.match(result.out, /creates no GitHub webhooks/);
 });
 
-test("status, events, deliveries and poke read from the daemon", async () => {
+test("daemon status, deliveries and poke read from the daemon", async () => {
   await withDaemon(["acme/app"], async (config) => {
-    const plain = await capture(() => dispatchCommand(config, "status", []));
+    const plain = await capture(() => runDaemonCommand(config, ["status"]));
     assert.equal(plain.code, 0);
     assert.match(plain.out, /acme\/app {2}events=2/);
     assert.match(plain.out, /error=500 upstream failed/);
     assert.match(plain.out, /degraded=pull_request/);
     assert.match(plain.out, /deliveries 0, waiters 0, streams 0, pid \d+/);
 
-    const json = await capture(() => dispatchCommand(config, "status", ["--json"]));
+    const json = await capture(() => runDaemonCommand(config, ["status", "--json"]));
     assert.equal(JSON.parse(json.out).repos[0].repo, "acme/app");
-
-    const events = await capture(() => dispatchCommand(config, "events", []));
-    assert.match(events.out, /^workflow_run\t\d+s$/m);
-    assert.match(events.err, /docs\/events\.md/);
 
     const deliveries = await capture(() =>
       dispatchCommand(config, "deliveries", ["--limit", "5", "--repo", "acme/app"]),
@@ -116,7 +122,9 @@ test("status, events, deliveries and poke read from the daemon", async () => {
 });
 
 test("every wait command times out with exit 8 when nothing happens", async () => {
-  await withDaemon(["acme/app"], async (config) => {
+  const api = await fakeApi({});
+  await withEnv({ POLLHOOK_TOKEN: "test", POLLHOOK_API_URL: api.url }, async () => {
+    const config = repoConfig(tempStateDir(), ["acme/app"]);
     const waits: string[][] = [
       ["run", "8", "--timeout", "1s"],
       ["checks", "3", "--timeout", "1s"],
@@ -134,7 +142,24 @@ test("every wait command times out with exit 8 when nothing happens", async () =
       assert.equal(JSON.parse(result.out).reason, "timeout");
     }
   });
+  await api.close();
 });
+
+async function withEnv(env: Record<string, string>, body: () => Promise<void>): Promise<void> {
+  const previous: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(env)) {
+    previous[key] = process.env[key];
+    process.env[key] = value;
+  }
+  try {
+    await body();
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
 
 test("bad arguments are rejected before anything is sent", async () => {
   const two = repoConfig(tempStateDir(), ["a/one", "a/two"]);
@@ -180,7 +205,7 @@ test("status prints the quota once a real GitHub client has seen response header
   process.env.XDG_RUNTIME_DIR = stateDir;
   const daemon = await startDaemon(config, { gh, watch: false });
   try {
-    const result = await capture(() => dispatchCommand(config, "status", []));
+    const result = await capture(() => runDaemonCommand(config, ["status"]));
 
     assert.match(result.out, /quota 4321\/5000 remaining, resets \d{4}-/);
   } finally {
