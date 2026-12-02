@@ -31,6 +31,21 @@ const EVENTS: FlagSpec = {
 
 export const COMMANDS: CommandSpec[] = [
   {
+    name: "",
+    args: "-E <events> -R <owner/name>|-O <org> [-U <url>] [-S <secret>] [-H <host>] [--interval N]",
+    summary:
+      "Streams webhook payloads to stdout, or POSTs them to -U, with the same flags as `gh webhook forward`.",
+    flags: [
+      { flag: "-E, --events a,b", description: "required; * polls every supported event" },
+      { flag: "-R, --repo OWNER/NAME", description: "one repository, like gh webhook forward" },
+      { flag: "-O, --org NAME", description: "organisation events instead of a repository" },
+      { flag: "-U, --url URL", description: "loopback receiver; omitted means stdout" },
+      { flag: "-S, --secret VALUE", description: "signs each POST with X-Hub-Signature-256" },
+      { flag: "-H, --github-host HOST", description: "GitHub Enterprise Server, untested" },
+      { flag: "--interval N", description: "poll interval in seconds, default 10" },
+    ],
+  },
+  {
     name: "init",
     args: "[--repo OWNER/NAME]... [--events a,b] [--force] [--config PATH]",
     summary: "Writes a starter config and refuses to overwrite one.",

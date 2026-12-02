@@ -5,6 +5,7 @@ import { startDaemon } from "./daemon.ts";
 import { parseDuration, valueFlag } from "./cli/args.ts";
 import { runConfigCommand } from "./cli/config-commands.ts";
 import { dispatchCommand } from "./cli/commands.ts";
+import { forwardRequest, isForwardInvocation, runForward } from "./cli/forward.ts";
 import { brief } from "./cli/format.ts";
 import { stream } from "./cli/rpc.ts";
 import { USAGE } from "./cli/usage.ts";
@@ -16,6 +17,7 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(USAGE);
     return 0;
   }
+  if (isForwardInvocation(argv)) return runForward(forwardRequest(argv));
 
   const handled = runConfigCommand(command, args);
   if (handled !== undefined) return handled;

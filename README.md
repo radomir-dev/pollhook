@@ -13,10 +13,41 @@ rights, a public URL or a GitHub App.
 
 Website: <https://radomir.dev/pollhook/>
 
+## The `gh webhook forward` command, for people without admin
+
+`gh webhook forward` needs admin on the repository: it registers a real webhook and
+streams its deliveries to your machine. Without admin there is nothing to register,
+so pollhook takes the same flags and answers with polling instead.
+
+    pollhook -E workflow_run,issues -R owner/name
+
+It prints one GitHub payload per line to stdout and `[LOG] received event "..."` to
+stderr, exactly where `gh webhook forward` puts them, so a handler written against
+one keeps working against the other. Every flag maps one to one: `-E`/`--events`,
+`-R`/`--repo`, `-O`/`--org`, `-U`/`--url`, `-S`/`--secret`, `-H`/`--github-host`.
+
+What you give up is the push: a run that starts and finishes between two polls
+leaves no trace, and the same payload can be coalesced. What you keep is the
+promise that nothing has to be installed on GitHub — no hook to leave behind in the
+repository settings, no admin rights, no public URL.
+
+## Who it is for
+
+You can read a repository but not administer it, so there is no webhook to point at
+your machine, and something still has to notice: a CI run to wait on, review
+activity your tooling should hear about, a release. `write` is the usual ceiling — a
+contributor on someone else's project, a contractor inside a customer's organisation,
+a job whose token only needs `pull`.
+
+Being read-only is the trade. Where you can create a webhook, use one: it delivers
+every transition, and polling cannot (see [Limits](#limits)).
+
 ## Table of contents
 
 <!-- toc:start -->
 
+1. [The `gh webhook forward` command, for people without admin](#the-gh-webhook-forward-command-for-people-without-admin)
+1. [Who it is for](#who-it-is-for)
 1. [Install](#install)
 1. [Quick start](#quick-start)
 1. [What you can do with it](#what-you-can-do-with-it)
@@ -184,6 +215,7 @@ without access); they retry hourly. `status --json` has the reasons.
 
 | Command | What it does |
 | --- | --- |
+| `pollhook -E <events> -R <owner/name>\|-O <org> [-U <url>] [-S <secret>] [-H <host>] [--interval N]` | Streams webhook payloads to stdout, or POSTs them to -U, with the same flags as `gh webhook forward`. |
 | `pollhook init [--repo OWNER/NAME]... [--events a,b] [--force] [--config PATH]` | Writes a starter config and refuses to overwrite one. |
 | `pollhook config check [--config PATH]` | Validates the config and prints the resolved interval and strategy per event. |
 | `pollhook config add-repo OWNER/NAME [--events a,b] [--interval N] [--config PATH]` | Adds a repository to the config; a running daemon reloads it. |
@@ -204,20 +236,21 @@ without access); they retry hourly. `status --json` has the reasons.
 
 Flags:
 
-- `pollhook init`: `--repo OWNER/NAME` repeatable, default a placeholder to edit; `--events a,b` comma-separated event names, default workflow_run,pull_request; `--force` overwrite an existing file; `--config PATH` config file, default ~/.config/pollhook/config.json
-- `pollhook config check`: `--config PATH` config file, default ~/.config/pollhook/config.json
-- `pollhook config add-repo`: `--events a,b` comma-separated event names, default workflow_run,pull_request; `--interval N` poll interval in seconds; `--config PATH` config file, default ~/.config/pollhook/config.json
-- `pollhook config remove-repo`: `--config PATH` config file, default ~/.config/pollhook/config.json
-- `pollhook daemon`: `--config PATH` config file, default ~/.config/pollhook/config.json
-- `pollhook status`: `--json` prints the raw status body
-- `pollhook deliveries`: `--limit N` how many to print, default 20; `--repo OWNER/NAME` targets one repository
-- `pollhook emit`: `--brief` one human line per delivery instead of the payload
-- `pollhook run`: `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
-- `pollhook checks`: `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
-- `pollhook pr`: `--until STATE` merged, closed, reviewed or conflict; `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
-- `pollhook pages`: `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
-- `pollhook wait`: `--event EVENT` event name, see `pollhook events`; `--match key=value` repeatable top-level field match; `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
-- `pollhook poke`: `--repo OWNER/NAME` targets one repository
+- `pollhook -E <events> -R <owner/name>|-O <org> [-U <url>] [-S <secret>] [-H <host>] [--interval N]`: `-E, --events a,b` required; * polls every supported event; `-R, --repo OWNER/NAME` one repository, like gh webhook forward; `-O, --org NAME` organisation events instead of a repository; `-U, --url URL` loopback receiver; omitted means stdout; `-S, --secret VALUE` signs each POST with X-Hub-Signature-256; `-H, --github-host HOST` GitHub Enterprise Server, untested; `--interval N` poll interval in seconds, default 10
+- `pollhook init [--repo OWNER/NAME]... [--events a,b] [--force] [--config PATH]`: `--repo OWNER/NAME` repeatable, default a placeholder to edit; `--events a,b` comma-separated event names, default workflow_run,pull_request; `--force` overwrite an existing file; `--config PATH` config file, default ~/.config/pollhook/config.json
+- `pollhook config check [--config PATH]`: `--config PATH` config file, default ~/.config/pollhook/config.json
+- `pollhook config add-repo OWNER/NAME [--events a,b] [--interval N] [--config PATH]`: `--events a,b` comma-separated event names, default workflow_run,pull_request; `--interval N` poll interval in seconds; `--config PATH` config file, default ~/.config/pollhook/config.json
+- `pollhook config remove-repo OWNER/NAME [--config PATH]`: `--config PATH` config file, default ~/.config/pollhook/config.json
+- `pollhook daemon [--config PATH] [--idle-exit 30m]`: `--config PATH` config file, default ~/.config/pollhook/config.json
+- `pollhook status [--json]`: `--json` prints the raw status body
+- `pollhook deliveries [--limit N] [--repo OWNER/NAME]`: `--limit N` how many to print, default 20; `--repo OWNER/NAME` targets one repository
+- `pollhook emit [--brief]`: `--brief` one human line per delivery instead of the payload
+- `pollhook run <run-id> [--repo OWNER/NAME] [--timeout 30m]`: `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
+- `pollhook checks <pr> [--repo OWNER/NAME] [--timeout 30m]`: `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
+- `pollhook pr <pr> --until merged|closed|reviewed|conflict [--repo OWNER/NAME] [--timeout 30m]`: `--until STATE` merged, closed, reviewed or conflict; `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
+- `pollhook pages <sha> [--repo OWNER/NAME] [--timeout 30m]`: `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
+- `pollhook wait --event EVENT [--match key=value]... [--repo OWNER/NAME] [--timeout 30m]`: `--event EVENT` event name, see `pollhook events`; `--match key=value` repeatable top-level field match; `--repo OWNER/NAME` targets one repository; `--timeout 30m` how long to wait
+- `pollhook poke [--repo OWNER/NAME]`: `--repo OWNER/NAME` targets one repository
 
 Exit codes: `0` success, `1` the waited-on run, check set or pull request failed, `8` timeout, `2` bad input or daemon unreachable.
 

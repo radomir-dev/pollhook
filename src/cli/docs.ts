@@ -16,7 +16,7 @@ export function cliMarkdown(): string {
   for (const command of COMMANDS) {
     if (!command.flags?.length) continue;
     lines.push(
-      `- \`pollhook ${command.name}\`: ${command.flags.map((flag) => `\`${flag.flag}\` ${flag.description}`).join("; ")}`,
+      `- \`${invocation(command)}\`: ${command.flags.map((flag) => `\`${flag.flag}\` ${flag.description}`).join("; ")}`,
     );
   }
   lines.push(
