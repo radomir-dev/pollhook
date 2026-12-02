@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.11.1](https://github.com/radomir-dev/pollhook/compare/v0.11.0...v0.11.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **cli:** list events without a config file ([d42cd91](https://github.com/radomir-dev/pollhook/commit/d42cd91db22638937a645c158542605487d18d12))
+* harden the forward-mode surface from the audit ([e378c97](https://github.com/radomir-dev/pollhook/commit/e378c97d481be2396f3c3fe38b4393365be4d3ab))
+* harden the forward-mode surface from the audit ([9757805](https://github.com/radomir-dev/pollhook/commit/9757805364d1c526ddfb77b7258c5e28e853c6be))
+
 ## [0.11.0](https://github.com/radomir-dev/pollhook/compare/v0.10.1...v0.11.0) (2026-12-02)
 
 
