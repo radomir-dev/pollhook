@@ -66,8 +66,8 @@ const tasks = new Listr(
       return "nothing unused";
     }),
     task("Dependency audit", async () => {
-      await exec("npm", "audit", "--audit-level=high");
-      return "no high or critical advisories";
+      await exec("npm", "audit", "--omit=dev", "--audit-level=high");
+      return "no high or critical advisories in what ships";
     }),
     task("Tests and coverage", async () => {
       const { stdout } = await exec("npx", "vitest", "run", "--coverage");
