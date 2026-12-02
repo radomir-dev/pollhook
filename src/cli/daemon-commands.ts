@@ -99,6 +99,15 @@ function printStatus(body: any): void {
       `${repo.repo}  events=${repo.events.length}  last_poll=${repo.lastPollAt ?? "-"}  next_poll=${repo.nextPollAt ?? "-"}  last_event=${repo.lastEventAt ?? "-"}${error}${degraded}\n`,
     );
   }
+  if (body.deliver) {
+    const failing = body.deliver.failures
+      ? `  failures=${body.deliver.failures}  last_error=${body.deliver.lastError}`
+      : "";
+    const accepted = body.deliver.lastSuccessAt
+      ? `  last_success=${body.deliver.lastSuccessAt}`
+      : "";
+    process.stdout.write(`sink ${body.deliver.url}${accepted}${failing}\n`);
+  }
   if (body.quota) {
     process.stdout.write(
       `quota ${body.quota.remaining}/${body.quota.limit} remaining, resets ${body.quota.resetAt ?? "-"}\n`,

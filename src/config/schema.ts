@@ -103,6 +103,16 @@ export function configSchema(): Schema {
             pattern: "^https?://(127\\.0\\.0\\.1|localhost|\\[::1\\])(:\\d+)?(/.*)?$",
           },
           secret: { type: "string" },
+          repos: {
+            type: "array",
+            description: "Only these repositories reach the sink; omit for every target",
+            items: { type: "string", pattern: "^[^/]+/[^/]+$" },
+          },
+          events: {
+            type: "array",
+            description: "Only these events reach the sink; omit for every subscribed event",
+            items: { type: "string" },
+          },
         },
       },
       stateDir: { type: "string", description: "Default ~/.local/state/pollhook" },

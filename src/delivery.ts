@@ -1,6 +1,13 @@
 import { createHmac } from "node:crypto";
 import type { DeliverConfig } from "./config.ts";
+import type { Delivery } from "./types.ts";
 import { sleep } from "./util.ts";
+
+export function sinkAccepts(sink: DeliverConfig, delivery: Delivery): boolean {
+  if (sink.repos && !sink.repos.includes(delivery.repo)) return false;
+  if (sink.events && !sink.events.includes(delivery.event)) return false;
+  return true;
+}
 
 export function signatureHeaders(body: string, secret?: string): Record<string, string> {
   if (!secret) return {};
