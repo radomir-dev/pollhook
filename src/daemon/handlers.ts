@@ -74,7 +74,7 @@ function handleRequest(
     case "deliveries":
       writeLine(socket, {
         ok: true,
-        body: ctx.db.listDeliveries(Number(message.limit ?? 20), message.repo),
+        body: ctx.db.listDeliveries(Number(message.limit ?? 20), message.repo, message.event),
       });
       return;
     case "poke":

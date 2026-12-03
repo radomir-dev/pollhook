@@ -61,8 +61,8 @@ export class StateStore implements SnapshotStore {
     this.deliveries.markDelivered(id);
   }
 
-  listDeliveries(limit: number, repo?: string): Delivery[] {
-    return this.deliveries.list(limit, repo);
+  listDeliveries(limit: number, repo?: string, event?: string): Delivery[] {
+    return this.deliveries.list(limit, repo, event);
   }
 
   deliveriesSince(createdAt: string): Delivery[] {

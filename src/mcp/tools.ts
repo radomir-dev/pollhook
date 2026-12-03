@@ -64,11 +64,8 @@ export async function callTool(config: Config, call: ToolCall): Promise<ToolResu
 async function deliveriesTool(config: Config, args: Record<string, unknown>): Promise<ToolResult> {
   const limit = Number(args.limit ?? 20);
   const repo = typeof args.repo === "string" ? args.repo : undefined;
-  const rows = unwrap(await rpc(config, { op: "deliveries", limit, repo })) as Array<{
-    event: string;
-  }>;
   const event = typeof args.event === "string" ? args.event : undefined;
-  return text(event ? rows.filter((row) => row.event === event) : rows);
+  return text(unwrap(await rpc(config, { op: "deliveries", limit, repo, event })));
 }
 
 async function waitTool(config: Config, args: Record<string, unknown>): Promise<ToolResult> {

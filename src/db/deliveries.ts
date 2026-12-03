@@ -59,18 +59,24 @@ export class DeliveryRepository {
     this.db.prepare("update deliveries set delivered_at = ? where id = ?").run(nowIso(), id);
   }
 
-  list(limit: number, repo?: string): Delivery[] {
-    const rows = (repo
-      ? this.db
-          .prepare(
-            "select id, repo, event, action, key, payload, created_at, delivered_at from deliveries where repo = ? order by rowid desc limit ?",
-          )
-          .all(repo, limit)
-      : this.db
-          .prepare(
-            "select id, repo, event, action, key, payload, created_at, delivered_at from deliveries order by rowid desc limit ?",
-          )
-          .all(limit)) as unknown as DeliveryRow[];
+  list(limit: number, repo?: string, event?: string): Delivery[] {
+    const clauses: string[] = [];
+    const params: Array<string | number> = [];
+    if (repo) {
+      clauses.push("repo = ?");
+      params.push(repo);
+    }
+    if (event) {
+      clauses.push("event = ?");
+      params.push(event);
+    }
+    const where = clauses.length > 0 ? ` where ${clauses.join(" and ")}` : "";
+    params.push(limit);
+    const rows = this.db
+      .prepare(
+        `select id, repo, event, action, key, payload, created_at, delivered_at from deliveries${where} order by rowid desc limit ?`,
+      )
+      .all(...params) as unknown as DeliveryRow[];
     return rows.map(toDelivery);
   }
 

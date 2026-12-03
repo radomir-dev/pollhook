@@ -46,6 +46,10 @@ async function handleLine(
     write(output, failure(null, PARSE_ERROR, "parse error"));
     return;
   }
+  if (typeof message !== "object" || message === null || Array.isArray(message)) {
+    write(output, failure(null, INVALID_REQUEST, "invalid request"));
+    return;
+  }
   if (message.id === undefined) return;
   try {
     const result = await dispatch(config, message);

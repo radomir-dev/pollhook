@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { Config } from "../src/config.ts";
 import { startDaemon } from "../src/daemon.ts";
+import { StateStore } from "../src/db.ts";
 import { serveMcp } from "../src/mcp/server.ts";
 import { PassThrough } from "node:stream";
+import { join } from "node:path";
 import { FakeGitHub, tempStateDir } from "./helpers.ts";
 
 function harness(stateDir: string): {
@@ -46,6 +48,49 @@ function harness(stateDir: string): {
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
     return responses[before];
+  }
+}
+
+function seed(
+  stateDir: string,
+  deliveries: Array<{
+    event: "push" | "workflow_run";
+    key: string;
+    payload: Record<string, unknown>;
+  }>,
+): void {
+  const db = new StateStore(join(stateDir, "state.db"));
+  try {
+    for (const delivery of deliveries) {
+      db.recordDelivery("acme/app", delivery.event, null, delivery.key, "seen", delivery.payload);
+    }
+  } finally {
+    db.close();
+  }
+}
+
+async function withDaemon(
+  stateDir: string,
+  run: (mcp: ReturnType<typeof harness>) => Promise<void>,
+): Promise<void> {
+  const previous = process.env.XDG_RUNTIME_DIR;
+  process.env.XDG_RUNTIME_DIR = stateDir;
+  const daemon = await startDaemon(
+    {
+      repos: [{ repo: "acme/app", events: ["workflow_run"], intervalMs: 60_000, checkRefLimit: 5 }],
+      orgs: [],
+      stateDir,
+    },
+    { gh: new FakeGitHub({}), watch: false },
+  );
+  const mcp = harness(stateDir);
+  try {
+    await run(mcp);
+  } finally {
+    await mcp.close();
+    await daemon.close();
+    if (previous === undefined) delete process.env.XDG_RUNTIME_DIR;
+    else process.env.XDG_RUNTIME_DIR = previous;
   }
 }
 
@@ -126,9 +171,63 @@ test("mcp answers a malformed line and keeps the stream usable", async () => {
     const broken = await mcp.raw("{ not json");
     assert.equal(broken.error.code, -32700);
 
+    const nothing = await mcp.raw("null");
+    assert.equal(nothing.error.code, -32600);
+
+    const array = await mcp.raw("[]");
+    assert.equal(array.error.code, -32600);
+
     const ping = await mcp.send({ jsonrpc: "2.0", id: 1, method: "ping" });
     assert.deepEqual(ping.result, {});
   } finally {
     await mcp.close();
   }
+});
+
+test("mcp filters deliveries by event before the limit and waits on a seeded delivery", async () => {
+  const stateDir = tempStateDir();
+  const payload = { id: 7, status: "completed" };
+  const pushes = [1, 2, 3, 4, 5].map((n) => ({
+    event: "push" as const,
+    key: `push-${n}`,
+    payload: { ref: `refs/heads/b${n}` },
+  }));
+  seed(stateDir, [{ event: "workflow_run", key: "run-7", payload }, ...pushes]);
+  await withDaemon(stateDir, async (mcp) => {
+    const listed = await mcp.send({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "deliveries", arguments: { event: "workflow_run", limit: 2 } },
+    });
+    const rows = JSON.parse(listed.result.content[0].text);
+    assert.deepEqual(
+      rows.map((row: any) => row.key),
+      ["run-7"],
+      "the event filter applies before the limit, not after",
+    );
+
+    const waited = await mcp.send({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "wait", arguments: { event: "workflow_run", timeout: 5 } },
+    });
+    assert.equal(waited.result.isError, undefined);
+    assert.deepEqual(JSON.parse(waited.result.content[0].text), payload);
+  });
+});
+
+test("mcp wait reports a timeout as an error result", async () => {
+  const stateDir = tempStateDir();
+  await withDaemon(stateDir, async (mcp) => {
+    const waited = await mcp.send({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "wait", arguments: { event: "issues", timeout: 0.2 } },
+    });
+    assert.equal(waited.result.isError, true);
+    assert.equal(JSON.parse(waited.result.content[0].text).reason, "timeout");
+  });
 });
