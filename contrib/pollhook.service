@@ -16,7 +16,7 @@ PrivateTmp=yes
 ProtectSystem=full
 ProtectHome=read-only
 # State lives under ~/.local/state; everything else in the home stays read-only.
-ReadWritePaths=%h/.local/state
+ReadWritePaths=%h/.local/state /run/user/%U
 
 [Install]
 WantedBy=default.target
