@@ -70,7 +70,16 @@ a:hover {
   pointer-events: none;
 }
 
-.octocat-link {
+.site-header {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 50;
+  display: flex;
+  gap: 10px;
+}
+
+.header-link {
   position: fixed;
   top: 16px;
   right: 16px;
@@ -93,7 +102,7 @@ a:hover {
     transform 0.2s;
 }
 
-.octocat-link:hover {
+.header-link:hover {
   color: #fff;
   background: rgba(38, 38, 44, 0.9);
   border-color: var(--border-hover);
@@ -743,10 +752,9 @@ a:hover {
   justify-content: center !important;
 }
 
-.record-mode .octocat-link,
+.record-mode .site-header,
 .record-mode .watermark,
 .record-mode #bg-canvas,
-.record-mode .site-header,
 .record-mode .hero,
 .record-mode .section,
 .record-mode .site-footer,
