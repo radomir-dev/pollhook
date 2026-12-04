@@ -265,11 +265,12 @@
 
             <article class="card">
               <div class="card-num" aria-hidden="true">03</div>
-              <h3>One daemon, zero wasted quota</h3>
+              <h3>Cheap on the API, quiet on your machine</h3>
               <p>
-                A single local daemon serves every waiter and consumer over a fast unix socket.
                 Polls use HTTP <code>If-None-Match</code> ETags: unchanged repositories return
-                <code>304 Not Modified</code>, consuming zero rate limit quota.
+                <code>304 Not Modified</code>, consuming zero rate-limit quota. An optional
+                background daemon fans one poller out to every stream, but every wait command also
+                runs on its own.
               </p>
             </article>
           </div>
@@ -284,7 +285,8 @@
         <div class="container">
           <h2 id="quickstart-heading" class="section-heading">Quick start</h2>
           <p class="section-desc">
-            Three quick steps to poll GitHub events locally and wait for CI workflows.
+            Three quick steps to forward GitHub events locally, with the same flags as
+            <code>gh webhook forward</code>.
           </p>
 
           <ol class="steps-list">
@@ -321,14 +323,15 @@
             <li class="step-card">
               <div class="step-header">
                 <span class="step-num" aria-hidden="true">2.</span>
-                <h3>Generate configuration</h3>
+                <h3>Forward events</h3>
               </div>
               <p>
-                Writes <code>~/.config/pollhook/config.json</code> with selected repositories and
-                events:
+                The same <code>-E</code>/<code>-R</code> flags as <code>gh webhook forward</code>.
+                No config file is needed; add more events with commas, or <code>-U</code> for a
+                local handler.
               </p>
               <div class="snippet">
-                <pre><code>pollhook daemon init --repo owner/name --events workflow_run,pull_request</code></pre>
+                <pre><code>pollhook -E workflow_run -R owner/name</code></pre>
                 <button class="snippet-copy" type="button" aria-label="Copy this command">
                   <svg
                     width="12"
@@ -351,11 +354,11 @@
             <li class="step-card">
               <div class="step-header">
                 <span class="step-num" aria-hidden="true">3.</span>
-                <h3>Wait or stream events</h3>
+                <h3>Wait or keep it running</h3>
               </div>
               <p>
-                The wait commands poll for themselves; a stream needs the daemon, which exits after 30
-                idle minutes (stop anytime with <code>pollhook daemon stop</code>):
+                The wait commands poll for themselves. For a long-running stream, the optional
+                daemon polls in the background and feeds <code>emit</code>:
               </p>
               <div class="snippet">
                 <pre><code>pollhook run 1234567890</code></pre>
@@ -395,31 +398,32 @@
           <div class="cards-grid">
             <article class="card">
               <div class="card-num" aria-hidden="true">A</div>
-              <h3>Wait in scripts and agents</h3>
+              <h3>Forward like <code>gh webhook forward</code></h3>
               <p>
-                <code>pollhook run</code>, <code>checks</code>, and
-                <code>pr --until merged</code> block execution until the remote action finishes.
-                Perfect for AI coding agents, release scripts, and automated validation.
+                Take the same <code>-E</code>/<code>-R</code> flags and get the same payloads on
+                stdout, with <code>[LOG]</code> lines on stderr. No admin rights, no public URL and
+                no hook left behind. A background daemon can keep the stream running for
+                <code>emit</code>.
               </p>
             </article>
 
             <article class="card">
               <div class="card-num" aria-hidden="true">B</div>
-              <h3>Watch a live stream</h3>
+              <h3>Feed a local webhook handler</h3>
               <p>
-                <code>pollhook emit --brief</code> outputs human-readable events in real time. If
-                the daemon restarts, <code>emit</code> automatically reconnects with backoff and
-                replays missed deliveries from local storage.
+                Add <code>-U http://127.0.0.1:8787/hook</code> to POST genuine GitHub-formatted
+                requests with <code>X-GitHub-Event</code>, <code>X-GitHub-Delivery</code> and HMAC
+                <code>X-Hub-Signature-256</code> without public tunnels.
               </p>
             </article>
 
             <article class="card">
               <div class="card-num" aria-hidden="true">C</div>
-              <h3>Feed a local webhook handler</h3>
+              <h3>Wait in scripts and agents</h3>
               <p>
-                Set <code>deliver.url</code> to a loopback address. pollhook delivers genuine
-                GitHub-formatted HTTP POST requests with <code>X-GitHub-Event</code> and HMAC
-                <code>X-Hub-Signature-256</code> without public tunnels.
+                <code>pollhook run</code>, <code>checks</code>, and
+                <code>pr --until merged</code> block execution until the remote action finishes.
+                Perfect for AI coding agents, release scripts, and automated validation.
               </p>
             </article>
           </div>

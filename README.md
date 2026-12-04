@@ -84,12 +84,12 @@ or run it without installing: `npx pollhook --help`. Needs Node.js 22.13 or newe
 1. Authenticate. pollhook uses `POLLHOOK_TOKEN`, then your `gh auth login`, then
    `GH_TOKEN` or `GITHUB_TOKEN`. A token that can read the repository is enough;
    Projects v2 events also need the `project` scope, package events `read:packages`.
-2. Forward events with the same flags as `gh webhook forward`. No config file is
-   needed:
+2. Forward events with the same flags as `gh webhook forward`; the forward command
+   needs no config file:
 
         pollhook -E workflow_run,pull_request -R owner/name
 
-   Add `-E '*'` for every supported event, or `-O owner/name` for organisation
+   Add `-E '*'` for every supported event, or `-O owner` for an organisation's
    events. Payloads go to stdout; `[LOG]` lines go to stderr.
 3. Or POST them to a local handler, signed:
 
@@ -97,15 +97,21 @@ or run it without installing: `npx pollhook --help`. Needs Node.js 22.13 or newe
           -U http://127.0.0.1:8787/hook -S "$WEBHOOK_SECRET"
 
    The URL must be loopback; pollhook does not listen on a port.
-4. Wait for one thing without a stream:
+4. Create the config the wait commands and the daemon read:
+
+        pollhook daemon init --repo owner/name --events workflow_run,pull_request
+
+   It writes `~/.config/pollhook/config.json` and refuses to overwrite one without
+   `--force`; `pollhook config add-repo` and `remove-repo` edit it later.
+
+5. Wait for one thing without a stream:
 
         pollhook run 123456789                  # exits 0 on success, 1 on failure
         pollhook checks 42                      # every check on a pull request
         pollhook pr 42 --until merged
 
-5. For a long-running stream, the optional daemon polls in the background:
+6. For a long-running stream, the optional daemon polls in the background:
 
-        pollhook daemon init --repo owner/name --events workflow_run,pull_request
         pollhook daemon start
         pollhook emit --brief
 
@@ -183,7 +189,8 @@ reported as `configError` in `pollhook daemon status` and the old config keeps r
 
 ## The daemon (optional)
 
-The forward command and the wait commands are single processes and need no config.
+The forward command is a single process and needs no config. The wait commands read
+the config but not the daemon.
 The daemon is for the other mode: one background poller that serves `emit`,
 `deliveries`, `poke` and `status` over a unix socket, and reloads its config when
 the file changes. Nothing starts it for you.
