@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/radomir-dev/pollhook/compare/v0.13.0...v0.14.0) (2026-12-04)
+
+
+### Features
+
+* **site:** stateful icon button for copying the install command ([4d39567](https://github.com/radomir-dev/pollhook/commit/4d39567021ad101315b628c1aa0d37fa411641fe))
+
 ## [0.13.0](https://github.com/radomir-dev/pollhook/compare/v0.12.0...v0.13.0) (2026-12-04)
 
 
