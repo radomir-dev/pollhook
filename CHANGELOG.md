@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/radomir-dev/pollhook/compare/v0.14.0...v0.15.0) (2026-12-04)
+
+
+### Features
+
+* **site:** move the version and author marks into the footer ([a7d43b4](https://github.com/radomir-dev/pollhook/commit/a7d43b477ce2fa760fb47e71083c4d9857058636))
+
 ## [0.14.0](https://github.com/radomir-dev/pollhook/compare/v0.13.0...v0.14.0) (2026-12-04)
 
 
