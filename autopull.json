@@ -1,0 +1,6 @@
+{
+  "branch": "main",
+  "install": "npm install --no-audit --no-fund",
+  "build": "npm run build",
+  "restart": ["pollhook.service", "ops-pollhook-stream.service"]
+}

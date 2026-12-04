@@ -222,6 +222,10 @@ With systemd, copy [contrib/pollhook.service](contrib/pollhook.service) to
 
 The unit keeps your home read-only except `~/.local/state`.
 
+### Keep the checkout current
+
+`contrib/autopull-pollhook.timer` runs `scripts/autopull.mjs` every two minutes: it fast-forwards `main`, reinstalls and rebuilds when `package.json` or the lockfile changed, then try-restarts the units named in `autopull.json`. A checkout with uncommitted changes is left alone, so local edits win.
+
 ## Rate limits
 
 GitHub caps each token at a number of API requests per hour (5,000 for a normal
