@@ -80,10 +80,6 @@ a:hover {
 }
 
 .header-link {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 50;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -193,23 +189,40 @@ a:hover {
 .copy-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--text-secondary);
   border-radius: 6px;
-  padding: 6px 12px;
-  font-size: 0.85rem;
-  font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
-  font-family: var(--font-sans);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .copy-btn:hover {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   border-color: rgba(255, 255, 255, 0.2);
+}
+
+.copy-icon-done,
+.copy-btn.copied .copy-icon {
+  display: none;
+}
+
+.copy-btn.copied .copy-icon-done {
+  display: block;
+}
+
+.copy-btn.copied {
+  color: var(--accent, #f5f3ec);
+  border-color: var(--accent, #f5f3ec);
 }
 
 .pricing-note {
