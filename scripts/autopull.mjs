@@ -35,7 +35,8 @@ const readConfig = async () => {
 const sync = async () => {
   const config = await readConfig();
   const branch = await git("rev-parse", "--abbrev-ref", "HEAD");
-  if (branch !== config.branch) return console.log(`on ${branch}, not ${config.branch}: nothing to pull`);
+  if (branch !== config.branch)
+    return console.log(`on ${branch}, not ${config.branch}: nothing to pull`);
 
   await git("fetch", "--quiet", "origin", config.branch);
   const before = await git("rev-parse", "HEAD");
@@ -55,7 +56,9 @@ const sync = async () => {
   if (config.build) await run("sh", ["-c", config.build], { cwd: ROOT });
 
   for (const unit of config.restart) await systemctl("try-restart", unit);
-  console.log(`pulled ${before.slice(0, 7)}..${target.slice(0, 7)} and restarted ${config.restart.length} unit(s)`);
+  console.log(
+    `pulled ${before.slice(0, 7)}..${target.slice(0, 7)} and restarted ${config.restart.length} unit(s)`,
+  );
 };
 
 await sync().catch((error) => {
