@@ -4,55 +4,63 @@
 [![ci](https://github.com/radomir-dev/pollhook/actions/workflows/ci.yml/badge.svg)](https://github.com/radomir-dev/pollhook/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/pollhook)](LICENSE)
 
-GitHub webhook deliveries without webhooks. pollhook polls the GitHub REST API with
-a read-only token and turns what it sees into GitHub-shaped events, so you can
-wait for CI, stream repository activity, or feed a webhook handler without admin
-rights, a public URL or a GitHub App.
+GitHub webhook deliveries without webhooks, for repositories where you cannot
+create one.
 
-![pollhook waiting for a CI run and streaming events](https://raw.githubusercontent.com/radomir-dev/pollhook/main/docs/demo.gif)
+`gh webhook forward` registers a webhook and streams its deliveries to your
+machine. That is the right tool when you administer the repository. When you can
+only read or write it — a contributor on someone else's project, a contractor
+inside a customer's organisation, a CI job whose token only needs `pull` — there
+is no webhook to register. pollhook takes the same flags, polls the REST API with
+a read-only token, and prints the same GitHub-shaped payloads, so a handler
+written for `gh webhook forward` keeps working against either.
+
+    pollhook -E workflow_run,pull_request -R owner/name
+
+![pollhook forwarding workflow_run and pull_request payloads without a webhook](https://raw.githubusercontent.com/radomir-dev/pollhook/main/docs/demo.gif)
 
 Website: <https://radomir.dev/pollhook/>
 
-## The `gh webhook forward` command, for people without admin
+## Same flags, same payloads
 
-`gh webhook forward` needs admin on the repository: it registers a real webhook and
-streams its deliveries to your machine. Without admin there is nothing to register,
-so pollhook takes the same flags and answers with polling instead.
+| `gh webhook forward` | pollhook | notes                                                       |
+| -------------------- | -------- | ----------------------------------------------------------- |
+| `-E`, `--events`     | same     | comma-separated names, or `*` for everything                |
+| `-R`, `--repo`       | same     | one `owner/name`                                            |
+| `-O`, `--org`        | same     | organisation events instead of a repository                 |
+| `-U`, `--url`        | same     | POST instead of stdout; pollhook accepts a loopback address |
+| `-S`, `--secret`     | same     | `X-Hub-Signature-256` on every POST                         |
+| `-H`, `--github-host` | same     | GitHub Enterprise Server; untested                          |
+| `--interval N`       | only     | seconds between polls, default 10, floor 5                  |
 
-    pollhook -E workflow_run,issues -R owner/name
-
-It prints one GitHub payload per line to stdout and `[LOG] received event "..."` to
-stderr, exactly where `gh webhook forward` puts them, so a handler written against
-one keeps working against the other. Every flag maps one to one: `-E`/`--events`,
-`-R`/`--repo`, `-O`/`--org`, `-U`/`--url`, `-S`/`--secret`, `-H`/`--github-host`.
-
-What you give up is the push: a run that starts and finishes between two polls
-leaves no trace, and the same payload can be coalesced. What you keep is the
-promise that nothing has to be installed on GitHub — no hook to leave behind in the
-repository settings, no admin rights, no public URL.
+The output matches too: one JSON payload per line on stdout and
+`[LOG] received event "..."` on stderr. With `-U`, each POST carries
+`X-GitHub-Event`, `X-GitHub-Delivery`, the installation target headers and, with
+`-S`, a real `X-Hub-Signature-256`.
 
 ## Who it is for
 
-You can read a repository but not administer it, so there is no webhook to point at
-your machine, and something still has to notice: a CI run to wait on, review
-activity your tooling should hear about, a release. `write` is the usual ceiling — a
-contributor on someone else's project, a contractor inside a customer's organisation,
-a job whose token only needs `pull`.
+You can read a repository but not administer it, so a webhook is not an option:
+a contributor on someone else's project, a contractor inside a customer's
+organisation, a job whose token only has `pull`. You still need to hear about CI,
+reviews or releases.
 
-Being read-only is the trade. Where you can create a webhook, use one: it delivers
-every transition, and polling cannot (see [Limits](#limits)).
+"Almost real time" is the honest phrase. A webhook pushes; pollhook polls. With
+the default ten-second interval an event arrives within roughly ten seconds, not
+instantly, and the event's own floor still applies. Where you can create a
+webhook, use one: it delivers every transition. pollhook is for everywhere else.
 
 ## Table of contents
 
 <!-- toc:start -->
 
-1. [The `gh webhook forward` command, for people without admin](#the-gh-webhook-forward-command-for-people-without-admin)
+1. [Same flags, same payloads](#same-flags-same-payloads)
 1. [Who it is for](#who-it-is-for)
 1. [Install](#install)
 1. [Quick start](#quick-start)
 1. [What you can do with it](#what-you-can-do-with-it)
 1. [Configuration](#configuration)
-1. [The daemon](#the-daemon)
+1. [The daemon (optional)](#the-daemon-optional)
 1. [Rate limits](#rate-limits)
 1. [Reading status](#reading-status)
 1. [CLI reference](#cli-reference)
@@ -76,23 +84,30 @@ or run it without installing: `npx pollhook --help`. Needs Node.js 22.13 or newe
 1. Authenticate. pollhook uses `POLLHOOK_TOKEN`, then your `gh auth login`, then
    `GH_TOKEN` or `GITHUB_TOKEN`. A token that can read the repository is enough;
    Projects v2 events also need the `project` scope, package events `read:packages`.
-2. Create the config:
+2. Forward events with the same flags as `gh webhook forward`. No config file is
+   needed:
 
-        pollhook daemon init --repo owner/name --events workflow_run,pull_request,check_run
+        pollhook -E workflow_run,pull_request -R owner/name
 
-   That writes `~/.config/pollhook/config.json` (it refuses to overwrite one without
-   `--force`). Add or remove repositories later with `pollhook config add-repo
-   owner/name` and `pollhook config remove-repo owner/name`; a running daemon picks
-   the change up. `pollhook config check` validates the file and prints the
-   resolved interval and strategy of every event.
+   Add `-E '*'` for every supported event, or `-O owner/name` for organisation
+   events. Payloads go to stdout; `[LOG]` lines go to stderr.
+3. Or POST them to a local handler, signed:
 
-3. Wait for things. The wait commands poll for themselves and need no daemon:
+        pollhook -E pull_request -R owner/name \
+          -U http://127.0.0.1:8787/hook -S "$WEBHOOK_SECRET"
+
+   The URL must be loopback; pollhook does not listen on a port.
+4. Wait for one thing without a stream:
 
         pollhook run 123456789                  # exits 0 on success, 1 on failure
         pollhook checks 42                      # every check on a pull request
         pollhook pr 42 --until merged
 
-   A stream does need one: `pollhook daemon start`, then `pollhook emit --brief`.
+5. For a long-running stream, the optional daemon polls in the background:
+
+        pollhook daemon init --repo owner/name --events workflow_run,pull_request
+        pollhook daemon start
+        pollhook emit --brief
 
 The first poll of each event only records current state, so you never get a replay
 of history. A wait on something that already finished returns immediately.
@@ -102,18 +117,22 @@ Exit codes for the wait commands: `0` success, `1` the thing failed, `8` timeout
 
 ## What you can do with it
 
-1. **Wait in scripts and agents.** `pollhook run`, `checks`, `pr`, `pages` and
+1. **Forward events like `gh webhook forward`.** Same flags, same stdout/stderr
+   shape, same GitHub payloads and headers — just polled, so no admin rights, no
+   public URL and no hook left behind in the repository settings.
+2. **Feed a local webhook handler.** `-U http://127.0.0.1:8787/hook` POSTs
+   GitHub-shaped requests with `X-GitHub-Event`, `X-GitHub-Delivery` and, with
+   `-S`, a real `X-Hub-Signature-256`. The same sink can be configured for the
+   daemon under `deliver`, with `deliver.repos` and `deliver.events` narrowing what
+   reaches it.
+3. **Wait in scripts and agents.** `pollhook run`, `checks`, `pr`, `pages` and
    `wait --event ... --match key=value` block and exit with a meaningful code.
-   Each one polls in its own process and shares the state store with the rest.
-2. **Watch a stream.** `pollhook emit` prints one JSON delivery per line;
-   `--brief` prints one readable line per delivery. A config edit does not drop the
-   stream, and if the daemon restarts or crashes `emit` reconnects with backoff and
+   Each one polls in its own process; no daemon is required.
+4. **Run a background stream when you want one.** One daemon polls each configured
+   target once and fans the deliveries out. `pollhook emit` prints one JSON delivery
+   per line; `--brief` prints one readable line per delivery. A config edit does not
+   drop the stream, and if the daemon restarts, `emit` reconnects with backoff and
    replays what it missed from the local store, printing each delivery once.
-3. **Feed a webhook handler.** Set `deliver.url` to a loopback address and pollhook
-   POSTs GitHub-shaped requests with `X-GitHub-Event`, `X-GitHub-Delivery` and,
-   with a `secret`, a real `X-Hub-Signature-256`. `deliver.repos` and `deliver.events`
-   narrow what reaches it, so one repository's noise never wakes another one's
-   consumer.
 
 ## Configuration
 
@@ -162,10 +181,12 @@ reported as `configError` in `pollhook daemon status` and the old config keeps r
    autocompletes event names and flags typos while you type. `pollhook daemon init` adds it
    for you, and `pollhook config check` warns about keys pollhook ignores.
 
-## The daemon
+## The daemon (optional)
 
-The daemon is the one long-running process: it polls everything in the config and
-serves the stream and the status over a unix socket. Nothing starts it for you.
+The forward command and the wait commands are single processes and need no config.
+The daemon is for the other mode: one background poller that serves `emit`,
+`deliveries`, `poke` and `status` over a unix socket, and reloads its config when
+the file changes. Nothing starts it for you.
 
 1. `pollhook daemon start` runs it in the background, with its log in
    `~/.local/state/pollhook/daemon.log`; `pollhook daemon run` keeps it in the
@@ -292,7 +313,9 @@ de-duplicated by fingerprint.
 ## How it compares
 
 1. `gh webhook forward` and smee.io relay real events, but need a webhook and admin
-   rights, and the webhook stays behind in the repository settings.
+   rights, and the webhook stays behind in the repository settings. pollhook takes
+   the same flags and payloads for people who cannot create one, at the cost of
+   polling latency.
 2. GitHub App delivery polling needs an App installed on the repository.
 3. `gh event listen` is a waitlisted preview.
 4. The Events API (`/repos/{owner}/{repo}/events`) has no CI, check or deployment
