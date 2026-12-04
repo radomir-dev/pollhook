@@ -686,29 +686,26 @@ a:hover {
   line-height: 1.5;
 }
 
+.footer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+}
+
 .watermark {
-  position: fixed;
-  bottom: 16px;
   font-size: 11px;
   font-family: monospace;
   letter-spacing: 0.04em;
   color: rgba(255, 255, 255, 0.38);
   text-decoration: none;
-  z-index: 100;
   transition: color 0.15s ease;
 }
 
 .watermark:hover {
   color: rgba(255, 255, 255, 0.6);
   text-decoration: underline;
-}
-
-.watermark-version {
-  left: 6px;
-}
-
-.watermark-author {
-  right: 6px;
 }
 
 @media (max-width: 860px) {
