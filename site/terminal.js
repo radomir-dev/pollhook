@@ -1,71 +1,62 @@
 const STEPS = [
   {
-    cmd: "pollhook daemon init --repo acme/app --events workflow_run,pull_request",
+    cmd: "pollhook -E workflow_run,pull_request -R acme/app",
     typeSpeed: 55, // ~18 characters a second, comfortable to read
-    pauseBeforeOutput: 600,
-    outputHtml:
-      '<span class="t-line t-out">wrote /home/you/.config/pollhook/config.json</span>\n<span class="t-line t-out">next: pollhook daemon start</span>',
-    pauseAfter: 2500,
-  },
-  {
-    cmd: "pollhook run 1234567890",
-    typeSpeed: 55, // ~18 characters a second, comfortable to read
-    pauseBeforeOutput: 2000,
-    outputHtml:
-      '<span class="t-line t-out">{&quot;name&quot;:&quot;CI&quot;,&quot;conclusion&quot;:&quot;<span class="t-success">success</span>&quot;,&quot;head_sha&quot;:&quot;abc1234&quot;,&quot;url&quot;:&quot;https://github.com/acme/app/actions/runs/1234567890&quot;}</span>',
-    pauseAfter: 1800,
-  },
-  {
-    cmd: "echo $?",
-    typeSpeed: 60,
-    pauseBeforeOutput: 900,
-    outputHtml: '<span class="t-line t-out"><span class="t-success">0</span></span>',
-    pauseAfter: 2500,
-  },
-  {
-    cmd: "pollhook daemon start",
-    typeSpeed: 60,
-    pauseBeforeOutput: 800,
-    outputHtml:
-      '<span class="t-line t-out">started pollhook (pid 4321, log /home/you/.local/state/pollhook/daemon.log)</span>',
-    pauseAfter: 1500,
-  },
-  {
-    cmd: "pollhook emit --brief",
-    typeSpeed: 55, // ~18 characters a second, comfortable to read
-    pauseBeforeOutput: 900,
+    pauseBeforeOutput: 700,
     lines: [
       {
-        html: '<span class="t-line t-out">14:02:11 acme/app pull_request <span class="t-opened">opened</span> 42 Add retry to the uploader</span>',
-        delay: 2200,
+        html: '<span class="t-line t-out">[LOG] received event <span class="t-opened">&quot;ping&quot;</span></span>',
+        delay: 500,
       },
       {
-        html: '<span class="t-line t-out">14:03:48 acme/app workflow_run completed 1234567890 CI <span class="t-success">success</span></span>',
-        delay: 2200,
+        html: '<span class="t-line t-out">[LOG] received event <span class="t-opened">&quot;workflow_run&quot;</span></span>',
+        delay: 500,
       },
       {
-        html: '<span class="t-line t-out">14:05:20 acme/app pull_request <span class="t-closed">closed</span> 42 Add retry to the uploader</span>',
-        delay: 1600,
+        html: '<span class="t-line t-out">{&quot;action&quot;:&quot;completed&quot;,&quot;workflow_run&quot;:{&quot;id&quot;:1234567890,&quot;name&quot;:&quot;CI&quot;,</span>',
+        delay: 300,
+      },
+      {
+        html: '<span class="t-line t-out">&quot;conclusion&quot;:&quot;<span class="t-success">success</span>&quot;,&quot;head_sha&quot;:&quot;abc1234&quot;},</span>',
+        delay: 120,
+      },
+      {
+        html: '<span class="t-line t-out">&quot;repository&quot;:{&quot;full_name&quot;:&quot;acme/app&quot;}}</span>',
+        delay: 700,
+      },
+      {
+        html: '<span class="t-line t-out">[LOG] received event <span class="t-opened">&quot;pull_request&quot;</span></span>',
+        delay: 500,
+      },
+      {
+        html: '<span class="t-line t-out">{&quot;action&quot;:&quot;<span class="t-opened">opened</span>&quot;,&quot;pull_request&quot;:{&quot;number&quot;:42,</span>',
+        delay: 300,
+      },
+      {
+        html: '<span class="t-line t-out">&quot;title&quot;:&quot;Add retry to the uploader&quot;},</span>',
+        delay: 120,
+      },
+      {
+        html: '<span class="t-line t-out">&quot;repository&quot;:{&quot;full_name&quot;:&quot;acme/app&quot;}}</span>',
+        delay: 800,
       },
     ],
+    pauseAfter: 3000,
   },
 ];
 
 function getFinalHtml() {
   return [
-    '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook daemon init --repo acme/app --events workflow_run,pull_request</span></span>',
-    '<span class="t-line t-out">wrote /home/you/.config/pollhook/config.json</span>',
-    '<span class="t-line t-out">next: pollhook daemon start</span>',
-    '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook run 1234567890</span></span>',
-    '<span class="t-line t-out">{&quot;name&quot;:&quot;CI&quot;,&quot;conclusion&quot;:&quot;<span class="t-success">success</span>&quot;,&quot;head_sha&quot;:&quot;abc1234&quot;,&quot;url&quot;:&quot;https://github.com/acme/app/actions/runs/1234567890&quot;}</span>',
-    '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">echo $?</span></span>',
-    '<span class="t-line t-out"><span class="t-success">0</span></span>',
-    '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook daemon start</span></span>',
-    '<span class="t-line t-out">started pollhook (pid 4321, log /home/you/.local/state/pollhook/daemon.log)</span>',
-    '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook emit --brief</span></span>',
-    '<span class="t-line t-out">14:02:11 acme/app pull_request <span class="t-opened">opened</span> 42 Add retry to the uploader</span>',
-    '<span class="t-line t-out">14:03:48 acme/app workflow_run completed 1234567890 CI <span class="t-success">success</span></span>',
-    '<span class="t-line t-out">14:05:20 acme/app pull_request <span class="t-closed">closed</span> 42 Add retry to the uploader</span>',
+    '<span class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">pollhook -E workflow_run,pull_request -R acme/app</span></span>',
+    '<span class="t-line t-out">[LOG] received event <span class="t-opened">&quot;ping&quot;</span></span>',
+    '<span class="t-line t-out">[LOG] received event <span class="t-opened">&quot;workflow_run&quot;</span></span>',
+    '<span class="t-line t-out">{&quot;action&quot;:&quot;completed&quot;,&quot;workflow_run&quot;:{&quot;id&quot;:1234567890,&quot;name&quot;:&quot;CI&quot;,</span>',
+    '<span class="t-line t-out">&quot;conclusion&quot;:&quot;<span class="t-success">success</span>&quot;,&quot;head_sha&quot;:&quot;abc1234&quot;},</span>',
+    '<span class="t-line t-out">&quot;repository&quot;:{&quot;full_name&quot;:&quot;acme/app&quot;}}</span>',
+    '<span class="t-line t-out">[LOG] received event <span class="t-opened">&quot;pull_request&quot;</span></span>',
+    '<span class="t-line t-out">{&quot;action&quot;:&quot;<span class="t-opened">opened</span>&quot;,&quot;pull_request&quot;:{&quot;number&quot;:42,</span>',
+    '<span class="t-line t-out">&quot;title&quot;:&quot;Add retry to the uploader&quot;},</span>',
+    '<span class="t-line t-out">&quot;repository&quot;:{&quot;full_name&quot;:&quot;acme/app&quot;}}</span>',
     '<span class="cursor" aria-hidden="true"></span>',
   ].join("\n");
 }
