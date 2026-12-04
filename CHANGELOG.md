@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0](https://github.com/radomir-dev/pollhook/compare/v0.11.1...v0.12.0) (2026-12-04)
+
+
+### Features
+
+* **tools:** keep the checkout on main with autopull ([2d1bb5b](https://github.com/radomir-dev/pollhook/commit/2d1bb5b2d32b7b2da0fe188778a6c1ee85b9ac76))
+* **tools:** keep the checkout on main with autopull ([031f5c1](https://github.com/radomir-dev/pollhook/commit/031f5c104eeb2d8cc6889e56f954048bdc2c01ac))
+
 ## [0.11.1](https://github.com/radomir-dev/pollhook/compare/v0.11.0...v0.11.1) (2026-12-02)
 
 
