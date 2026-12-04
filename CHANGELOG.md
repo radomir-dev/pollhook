@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/radomir-dev/pollhook/compare/v0.12.0...v0.13.0) (2026-12-04)
+
+
+### Features
+
+* **site:** add npm link to the header ([def67f8](https://github.com/radomir-dev/pollhook/commit/def67f8836b1fd3e2c40b7c3f66b3825c1f99926))
+
 ## [0.12.0](https://github.com/radomir-dev/pollhook/compare/v0.11.1...v0.12.0) (2026-12-04)
 
 
