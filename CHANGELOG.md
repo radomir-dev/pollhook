@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/radomir-dev/pollhook/compare/v0.15.0...v0.15.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **systemd:** let the daemon create its socket under ProtectHome=read-only ([c4b8d9b](https://github.com/radomir-dev/pollhook/commit/c4b8d9b66c84c489b70db8ae0277dac085792f3b))
+
 ## [0.15.0](https://github.com/radomir-dev/pollhook/compare/v0.14.0...v0.15.0) (2026-12-04)
 
 
